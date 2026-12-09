@@ -1,0 +1,835 @@
+<!doctype html><html><head><meta charset=utf8><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#0f6fa8"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="De-Icing"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>De-Icing Worksheet v2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: the operator worksheet as printed. Flowchart panel left, four section cards right; stacks on phone. The sheet stays paper-white in both themes. */
+:root{
+  --bg:#e4e9ee; --bar:#ffffff; --bar-ink:#14202e; --bar-mute:#5b6b7d; --bar-line:#c7d0da;
+  --ice:#0f6fa8; --go:#1f7a45; --stop:#b3382c; --warn-bg:#fbeccb; --warn:#7a4f00;
+  --paper:#ffffff;
+  --sheet-ink:var(--ink); --sheet-mute:var(--mute); --sheet-line:var(--ink);
+  --ink:#111; --dot:#333; --mute:#555; --accent:#0f6fa8; --okg:#1f7a45; --red:#d11f1f; --stoptext:#b3382c; --blue-fill:#c6e5f6; --pink-fill:#f2a597; --green-fill:#b5e5a4; --yes-bg:#d9f0e2; --no-bg:#f8dcd8;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0b121a; --bar:#142130; --bar-ink:#e6edf4; --bar-mute:#97a8ba; --bar-line:#2a3b4e;
+  --ice:#62b4e8; --go:#5fd08b; --stop:#ff8c80; --warn-bg:#41310b; --warn:#f0c15a; --paper:#16222f; --ink:#e8eef4; --dot:#9fb0c0; --mute:#a9b8c6; --accent:#62b4e8; --okg:#5fd08b; --red:#ff8c80; --stoptext:#ff9a8d; --blue-fill:#1d4a66; --pink-fill:#6a2a24; --green-fill:#2a5a35; --yes-bg:#143a24; --no-bg:#4a1d19; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b121a; --bar:#142130; --bar-ink:#e6edf4; --bar-mute:#97a8ba; --bar-line:#2a3b4e;
+  --ice:#62b4e8; --go:#5fd08b; --stop:#ff8c80; --warn-bg:#41310b; --warn:#f0c15a; --paper:#16222f; --ink:#e8eef4; --dot:#9fb0c0; --mute:#a9b8c6; --accent:#62b4e8; --okg:#5fd08b; --red:#ff8c80; --stoptext:#ff9a8d; --blue-fill:#1d4a66; --pink-fill:#6a2a24; --green-fill:#2a5a35; --yes-bg:#143a24; --no-bg:#4a1d19; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--bar-ink);font:14px/1.35 Arial,Helvetica,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px 36px;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+.wrap{max-width:940px;margin:0 auto}
+.bar{background:var(--bar);border:1px solid var(--bar-line);border-radius:12px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
+.bar .r1{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}
+.bar .sp{flex:1 1 0}
+@media (max-width:600px){.bar .r1{flex-wrap:wrap}.bar .sp{display:none}}
+.bar .now{flex:1 1 0;min-width:0;font-size:.95rem;line-height:1.3}
+.bar .now b{display:block;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--bar-mute);margin-bottom:2px}
+.bar .hint{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:8px 10px;font-weight:600;font-size:.88rem}
+.clock{font:700 .95rem ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--bar-line);border-radius:8px;padding:6px 10px;white-space:nowrap}
+.clock span{font:600 .65rem Arial,sans-serif;color:var(--bar-mute);margin-right:6px;letter-spacing:.08em}
+.tb{border:1px solid var(--bar-line);background:transparent;border-radius:8px;padding:8px 12px;font-weight:700;font-size:.85rem;min-height:40px}
+.tb[disabled]{opacity:.4}
+.tb.danger{color:var(--stop)}
+.tb.fsb{padding:8px 11px;display:grid;place-items:center}
+.tb.fsb[hidden]{display:none}
+.pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-start;align-self:flex-start}
+.pills:empty{display:none}
+@media (max-width:900px){.tb{padding:8px 9px;font-size:.8rem}.clock{padding:6px 8px;font-size:.85rem}.clock span{display:none}.pill{font-size:.72rem;padding:4px 8px}.bar .r1{gap:6px}}
+.pills{flex:none;flex-wrap:nowrap}
+.tb,.clock{flex:none}
+.pill{font:700 .78rem ui-monospace,Menlo,Consolas,monospace;border-radius:999px;padding:4px 10px;background:rgba(127,127,127,.18)}
+.pill.ok{background:rgba(31,122,69,.18);color:var(--go)} .pill.bad{background:rgba(179,56,44,.2);color:var(--stop)} .pill.warn{background:var(--warn-bg);color:var(--warn)}
+.sheet{background:var(--paper);color:var(--sheet-ink);border-radius:6px;padding:14px;box-shadow:0 2px 14px rgba(0,0,0,.18);display:grid;grid-template-columns:minmax(0,385fr) minmax(0,455fr);gap:12px;align-items:start}
+.foot{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:2px;grid-column:1/-1}
+@media (max-width:700px){.sheet{grid-template-columns:minmax(0,1fr);padding:10px}}
+.chart{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+.chart text{font-family:Arial,Helvetica,sans-serif;fill:var(--ink);pointer-events:none}
+.chart .shape{fill:var(--paper);stroke:var(--ink);stroke-width:1.5}
+.chart .blue .shape{fill:var(--blue-fill)}
+.chart .pink .shape{fill:var(--pink-fill)}
+.chart .pink text{fill:var(--stoptext)}
+.chart .green .shape{fill:var(--green-fill)}
+.chart .tap{cursor:pointer}
+.chart .tap:focus-visible{outline:none}
+.chart .tap:focus-visible .shape{stroke:var(--accent);stroke-width:3.5}
+.chart .vis .shape{stroke:var(--accent);stroke-width:2.4}
+.chart .cur .shape{stroke:var(--accent);stroke-width:4;animation:glow 1.4s ease-in-out infinite}
+@keyframes glow{50%{stroke-opacity:.35}}
+@media (prefers-reduced-motion:reduce){.chart .cur .shape{animation:none}}
+.chart .edge{fill:none;stroke:var(--ink);stroke-width:1.5}
+.chart .edge.on{stroke:var(--accent);stroke-width:4}
+.chart .al text{font-weight:700;font-size:10px}
+.chart .al .bg{fill:var(--paper);stroke:none}
+.chart .al.cur .bg{stroke-width:2}
+.chart .al.cur.y .bg{fill:var(--yes-bg);stroke:var(--okg)} .chart .al.cur.y text{fill:var(--okg);font-size:12.5px}
+.chart .al.cur.n .bg{fill:var(--no-bg);stroke:var(--stoptext)} .chart .al.cur.n text{fill:var(--stoptext);font-size:12.5px}
+.chart .al.pick .bg{fill:var(--accent);stroke:var(--accent)} .chart .al.pick text{fill:var(--paper)}
+.chart .al{cursor:pointer}
+.chart .al .hit{fill:transparent}
+.chart .al.bad .bg{fill:var(--red);stroke:var(--red);stroke-width:2}
+.chart .al.bad text{fill:var(--paper)}
+.chart .node.bad .shape{stroke:var(--red);stroke-width:5;animation:none}
+@keyframes blinkr{50%{stroke-opacity:.2}}
+@keyframes blink{50%{fill-opacity:.25}}
+.col{display:flex;flex-direction:column;gap:9px;min-width:0}
+.card{border:1.5px solid var(--sheet-line);border-radius:18px;padding:12px 15px 13px;position:relative}
+.card h3{margin:0 0 10px;font-size:17px;letter-spacing:.01em;font-weight:700;line-height:1.2}
+.card h3 small{font-size:12px;font-weight:700}
+.card p{margin:8px 0 0;font-size:12px;line-height:1.35}
+.card .red{color:var(--red);font-weight:700}
+.card ul{margin:4px 0 0;padding-left:18px;font-size:12.5px;line-height:1.35}
+.ln{display:flex;align-items:flex-end;gap:8px;margin-top:11px;font-size:13px;min-width:0}
+.ln>b,.ln>label{flex:none;font-weight:700;max-width:60%}
+.ln .fill{flex:1;min-width:0}
+.ln small{display:block;font-weight:400;font-size:9.5px;line-height:1.2;color:var(--sheet-mute)}
+input.u{width:100%;min-width:0;border:0;border-bottom:1.6px dotted var(--dot);background:transparent;border-radius:0;padding:5px 2px 2px;color:var(--ink);font-size:14px;min-height:30px;outline-offset:1px}
+input.u.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700}
+input.u[readonly]{color:var(--accent)}
+select.u{width:100%;max-width:100%;min-width:0;text-overflow:ellipsis;appearance:auto;color:var(--ink);background:var(--paper);font-size:14px;font-weight:600;padding:5px 2px 2px;min-height:34px}
+select.u:disabled{color:var(--mute);font-weight:400}
+.yn{display:flex;gap:4px;margin-left:auto;flex:none;align-items:center}
+.ln.mid{align-items:center}
+.opt{border:2px solid transparent;background:transparent;border-radius:50%;min-width:38px;height:38px;font-weight:700;font-size:14px;color:var(--ink);padding:0 8px;display:grid;place-items:center}
+.opt[aria-pressed="true"]{border-color:var(--ink)}
+.opt[data-v="I"][aria-pressed="true"]{background:transparent;border-color:#FF8C00;border-width:3px;color:var(--ink)}
+.opt[data-v="II"][aria-pressed="true"]{background:transparent;border-color:#8a95a1;border-width:3px;color:var(--ink)}
+.opt[data-v="III"][aria-pressed="true"]{background:transparent;border-color:#FFD400;border-width:3px;color:var(--ink)}
+.opt[data-v="IV"][aria-pressed="true"]{background:transparent;border-color:#39FF6A;border-width:3px;color:var(--ink)}
+.opt[data-v="Y"][aria-pressed="true"],.opt[data-v="N"][aria-pressed="true"]{background:transparent;border-color:var(--ink);color:var(--ink)}
+.cb{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;background:transparent;text-align:left;font-weight:700;font-size:13px;color:var(--ink);padding:6px 0;min-height:40px}
+.cb i{flex:none;width:22px;height:22px;border:2px solid var(--ink);border-radius:3px;display:grid;place-items:center;font-style:normal;font-weight:700;color:transparent;font-size:16px;line-height:1}
+.cb[aria-pressed="true"] i{background:var(--okg);border-color:var(--okg);color:var(--paper)}
+.cb small{font-weight:400;font-size:11px}
+.pt{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;font-weight:700;font-size:12.5px;color:var(--ink);text-align:left;padding:7px 0;min-height:40px}
+.pt i{flex:none;width:20px;height:20px;border:2px solid var(--ink);border-radius:3px;display:grid;place-items:center;font-style:normal;color:transparent;font-size:14px;line-height:1}
+.pt[aria-pressed="true"] i{background:var(--okg);border-color:var(--okg);color:var(--paper)}
+.pt .lead{flex:1;min-width:0;display:flex;align-items:baseline;gap:4px}
+.pt .lead span:first-child{flex:none}
+.pt .dots{flex:1;min-width:8px;border-bottom:2px dotted var(--dot);transform:translateY(-3px)}
+.pt .rt{flex:none}
+.pt.r .lead span:first-child{color:var(--red)}
+.pt.r .rt{color:var(--red)}
+.mini{border:1px solid var(--dot);background:transparent;border-radius:6px;font-size:11px;font-weight:700;padding:4px 8px;color:var(--ink);min-height:28px}
+.cd{font:600 10.5px Arial,sans-serif;color:var(--mute);white-space:nowrap}
+.dim{opacity:.4}
+@media (max-width:520px){.ln.wrapm{flex-wrap:wrap;gap:2px 8px}.ln.wrapm>label{max-width:100%;flex:1 1 100%}.ln.wrapm .fill{flex:1 1 100%!important}}
+.ln[hidden]{display:none}
+.ln.stk{flex-wrap:wrap;gap:2px 8px}.ln.stk>label{flex:1 1 100%;max-width:100%}.ln.stk .fill{flex:1 1 100%}
+
+.sheet[hidden],.p2[hidden]{display:none!important}
+.pgs{display:flex;gap:8px;margin:0 0 10px}
+.pgs button{flex:1;border:1px solid var(--bar-line);background:var(--bar);color:var(--bar-ink);border-radius:10px;padding:10px 8px;font-weight:700;font-size:.9rem;min-height:44px}
+.pgs button[aria-pressed="true"]{background:var(--bar-ink);color:var(--bg);border-color:var(--bar-ink)}
+.p2{background:var(--paper);color:var(--ink);border-radius:6px;padding:14px;box-shadow:0 2px 14px rgba(0,0,0,.18)}
+.p2 h2{margin:0 0 10px;font-size:17px;font-weight:700}
+.p2 h3{margin:16px 0 8px;font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mute)}
+.p2 .note{font-size:12px;color:var(--mute);margin:0 0 12px}
+.iin{display:flex;gap:10px;flex-wrap:wrap}
+.iin .fld{flex:1 1 120px;min-width:0}
+.iin label{display:block;font-size:11px;font-weight:700;color:var(--mute);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+.iin input{width:100%;min-width:0;border:1.5px solid var(--dot);border-radius:8px;background:transparent;color:var(--ink);font:700 16px ui-monospace,Menlo,Consolas,monospace;text-align:center;padding:9px 6px;min-height:46px}
+.tg{display:flex;border:1.5px solid var(--dot);border-radius:8px;overflow:hidden;min-height:46px}
+.tg button{flex:1;border:0;background:transparent;color:var(--ink);font-weight:700;font-size:14px;padding:0 10px}
+.tg button+button{border-left:1.5px solid var(--dot)}
+.tg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.res{border:1.5px solid var(--dot);border-radius:12px;text-align:center;padding:14px;margin:14px 0 4px}
+.res small{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.res b{display:inline-block;font-size:24px;padding:6px 22px;border-radius:10px;color:#111}
+.res .empty{color:var(--mute);font-size:13px}
+.itab{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
+.itab th,.itab td{border:1px solid var(--dot);padding:7px 3px;text-align:center}
+.itab thead th{font-size:11px;line-height:1.25}
+.itab td.vc{font-weight:700;font-size:12px;line-height:1.25}
+.itab td.vc span{display:block;font-weight:400;font-size:10px;color:var(--mute)}
+.itab td.c{font-weight:700;color:#111}
+.itab td.heavy,.res b.heavy{background:#E5493B}
+.itab td.moderate,.res b.moderate{background:#F2A33D}
+.itab td.light,.res b.light{background:#F5E642}
+.itab td.verylight,.res b.verylight{background:#5C9A2E;color:#fff}
+.itab td.act{box-shadow:inset 0 0 0 4px var(--ink)}
+.itab tr.rowact td.vc{box-shadow:inset 0 0 0 3px var(--accent);color:var(--accent)}
+.itab th.colact{box-shadow:inset 0 0 0 3px var(--accent);color:var(--accent)}
+.pol{border:1.5px solid var(--red);border-left-width:5px;border-radius:8px;padding:10px 14px}
+.pol b{display:block;color:var(--red);font-size:12px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px}
+.pol ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.5}
+#page3 .clock-panel{display:flex;align-items:stretch;gap:0;background:var(--clk);border:1px solid var(--line-bright);border-radius:10px;margin-bottom:12px;overflow:hidden}
+#page3 .ck-main{flex:1 1 auto;padding:12px 14px;min-width:0}
+#page3 .ck-side{flex:0 0 auto;padding:12px 14px;border-left:1px solid var(--line);text-align:right;display:flex;flex-direction:column;justify-content:center}
+#page3 .clock-label{font-size:9.5px;letter-spacing:.14em;color:var(--text-dim);text-transform:uppercase;margin-bottom:2px;font-weight:700}
+#page3 .clock-value{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:46px;line-height:1;font-weight:700;color:var(--ice);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+#page3 .clock-value .secs{color:var(--text-dim);font-size:26px}
+#page3 .ck-dxb{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:20px;font-weight:700;color:var(--teal);font-variant-numeric:tabular-nums}
+#page3 .clock-sub{font-size:10px;color:var(--text-dim);margin-top:3px;letter-spacing:.03em}
+#page3 .sc-box{background:var(--panel);border:1px solid var(--line-bright);border-radius:10px;padding:12px;margin-bottom:12px}
+#page3 .box-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+#page3 .box-title{font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--ice);text-transform:uppercase}
+#page3 .box-title em{font-style:normal;color:var(--text-dim);font-weight:500;letter-spacing:.04em;margin-left:6px;text-transform:none}
+#page3 .input-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
+#page3 .input-group{min-width:0;--c:var(--line-bright)}
+#page3 .input-group label{display:flex;align-items:center;gap:5px;font-size:9.5px;letter-spacing:.05em;color:var(--text-dim);text-transform:uppercase;margin-bottom:4px;white-space:nowrap;font-weight:600}
+#page3 .input-group label i{width:8px;height:8px;border-radius:2px;background:var(--c);flex:0 0 auto}
+#page3 .input-group input{width:100%;background:var(--panel-2);border:1px solid var(--line);border-top:2px solid var(--c);border-radius:var(--radius);padding:9px 2px;color:var(--white);font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:17px;font-weight:700;text-align:center;min-height:42px;-webkit-appearance:none;appearance:none;letter-spacing:.03em}
+#page3 .input-group input::placeholder{color:var(--ph)}
+#page3 .input-group input:focus{outline:none;border-color:var(--c);box-shadow:0 0 0 2px rgba(15,111,168,.2)}
+#page3 .input-group.eobt{--c:var(--amber)}
+#page3 .input-group.tsat{--c:var(--ice)}
+#page3 .input-group.ctot{--c:var(--green)}
+#page3 .input-group.deice{--c:var(--purple)}
+#page3 .input-group.minhot{--c:var(--gold)}
+#page3 .input-group.maxhot{--c:var(--red)}
+#page3 .clear-btn{background:none;border:1px solid var(--line);color:var(--text-dim);font-size:10.5px;padding:5px 12px;border-radius:999px;letter-spacing:.05em;min-height:30px}
+#page3 .clear-btn:active{background:var(--panel-2)}
+#page3 .status-grid{display:flex;gap:8px;margin-bottom:12px}
+#page3 .status-card{flex:1;min-width:0;border-radius:10px;padding:10px 12px;border:1px solid var(--line-bright);background:var(--panel)}
+#page3{--bg:#f1f5f9;--panel:#ffffff;--panel-2:#eaf0f6;--line:#cfd9e3;--line-bright:#9db2c7;--ice:#0f6fa8;--white:#14202e;--amber:#b87500;--amber-dim:#fbeccb;--red:#c62828;--red-dim:#f8dcd8;--green:#1f7a45;--green-dim:#d9f0e2;--purple:#6b45c4;--gold:#a67c00;--text-dim:#5b6b7d;--teal:#00838f;--pink:#c2185b;--missed:#9b1c1c;--ph:#a9b8c6;--nowbg:#14202e;--nowfg:#ffffff;--clk:#ffffff;--radius:3px;background:var(--bg);color:var(--white);border-radius:12px;padding:16px 14px 18px;margin:0 0 12px}
+#page3 *{box-sizing:border-box}
+#page3 .dxb-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:9px 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel-2)}
+#page3 .dxb-row .dxb-title{font-size:12px;font-weight:700;letter-spacing:.05em;color:var(--teal)}
+#page3 .dxb-row .dxb-sub{font-size:10px;color:var(--text-dim);margin-top:2px}
+#page3 .dxb-switch{position:relative;width:46px;height:26px;flex:0 0 auto}
+#page3 .dxb-switch input{opacity:0;width:100%;height:100%;margin:0;position:absolute;inset:0;z-index:2;cursor:pointer}
+#page3 .dxb-switch .trk{position:absolute;inset:0;background:var(--line);border-radius:13px;transition:background .15s}
+#page3 .dxb-switch .knb{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+#page3 .dxb-switch input:checked ~ .trk{background:var(--teal)}
+#page3 .dxb-switch input:checked ~ .knb{left:23px}
+#page3 .status-card .sc-label{font-size:10px;letter-spacing:.08em;color:var(--text-dim);text-transform:uppercase;margin-bottom:6px}
+#page3 .status-card .sc-state{font-size:13px;font-weight:700;line-height:1.35;margin-bottom:4px}
+#page3 .status-card .sc-countdown{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+#page3 .status-card.state-wait .sc-state{color:var(--text-dim)}
+#page3 .status-card.state-wait .sc-countdown{color:var(--white)}
+#page3 .status-card.state-open{border-color:var(--green);background:var(--green-dim)}
+#page3 .status-card.state-open .sc-state,#page3 .status-card.state-open .sc-countdown{color:var(--green)}
+#page3 .status-card.state-warn{border-color:var(--amber);background:var(--amber-dim)}
+#page3 .status-card.state-warn .sc-state,#page3 .status-card.state-warn .sc-countdown{color:var(--amber)}
+#page3 .status-card.state-missed{border-color:var(--red);background:var(--red-dim)}
+#page3 .status-card.state-missed .sc-state,#page3 .status-card.state-missed .sc-countdown{color:var(--missed)}
+#page3 .status-card.state-empty{opacity:.4}
+#page3 .status-card.state-empty .sc-state,#page3 .status-card.state-empty .sc-countdown{color:var(--text-dim)}
+#page3 .timeline-wrap{background:var(--panel);border:1px solid var(--line-bright);border-radius:8px;padding:16px 14px 12px;margin-bottom:16px;overflow:hidden}
+#page3 .timeline-empty{text-align:center;color:var(--text-dim);font-size:12px;padding:30px 10px}
+#page3 .timeline{position:relative;height:240px;margin:0 4px}
+#page3 .tl-axis{position:absolute;left:0;right:0;top:60px;height:2px;background:var(--line-bright)}
+#page3 .tl-band{position:absolute;top:44px;height:28px;border-radius:3px;opacity:.28}
+#page3 .tl-band.tsat{background:var(--ice)}
+#page3 .tl-band.ctot{background:var(--green)}
+#page3 .tl-band.eobt{background:var(--amber)}
+#page3 .tl-band.deice{background:var(--purple)}
+#page3 .tl-center{position:absolute;top:38px;width:2px;height:44px}
+#page3 .tl-center.tsat{background:var(--ice)}
+#page3 .tl-center.ctot{background:var(--green)}
+#page3 .tl-center.eobt{width:0;border-left:3px dashed var(--amber);height:52px;top:34px}
+#page3 .tl-marklabel{position:absolute;top:0;transform:translateX(-50%);text-align:center;font-size:9.5px;letter-spacing:.04em;white-space:nowrap}
+#page3 .tl-marklabel .name{font-weight:700;text-transform:uppercase}
+#page3 .tl-marklabel .time{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:10.5px}
+#page3 .tl-marklabel .range{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:8.5px;color:var(--text-dim);margin-top:1px}
+#page3 .tl-marklabel.eobt-lbl{color:var(--amber);top:96px}
+#page3 .tl-marklabel.tsat-lbl{color:var(--ice);top:96px}
+#page3 .tl-marklabel.ctot-lbl{color:var(--green)}
+#page3 .tl-marklabel.deice-lbl{color:var(--purple);top:162px}
+#page3 .tl-triangle{position:absolute;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;transform:translateX(-50%)}
+#page3 .tl-triangle.minhot{top:190px;border-bottom:10px solid var(--gold)}
+#page3 .tl-triangle.maxhot{top:60px;border-bottom:10px solid var(--red)}
+#page3 .tl-marklabel.minhot-lbl{color:var(--gold);top:202px}
+#page3 .tl-marklabel.maxhot-lbl{color:var(--red);top:74px}
+#page3 .tl-dxb-dot{position:absolute;top:54px;width:11px;height:11px;transform:translateX(-50%) rotate(45deg)}
+#page3 .tl-dxb-dot.brf{background:var(--pink);top:150px}
+#page3 .tl-dxb-dot.zfw{background:var(--teal);top:212px}
+#page3 .tl-marklabel.dxb-lbl.brf{color:var(--pink);top:166px}
+#page3 .tl-marklabel.dxb-lbl.zfw{color:var(--teal);top:228px}
+#page3 .tl-now-line{position:absolute;top:20px;width:2px;height:210px;background:var(--nowbg);box-shadow:0 0 6px rgba(127,223,255,.5)}
+#page3 .tl-now-label{position:absolute;top:2px;transform:translateX(-50%);background:var(--nowbg);color:var(--nowfg);font-size:9.5px;font-weight:700;padding:1px 5px;border-radius:2px;white-space:nowrap;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace}
+#page3 .tl-ticks{position:relative;height:16px;margin-top:6px}
+#page3 .tl-tick{position:absolute;top:0;transform:translateX(-50%);font-size:9px;color:var(--text-dim);font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace}
+#page3 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:10.5px;color:var(--text-dim);padding:2px 2px 0}
+#page3 .legend span{display:inline-flex;align-items:center;gap:5px}
+#page3 .legend .dot{width:9px;height:9px;border-radius:2px;display:inline-block}
+#page3 .tolerance-note{font-size:10.5px;color:var(--text-dim);line-height:1.6;padding:0 2px}
+#page3 .tolerance-note strong{color:var(--white)}
+#page3 .footer-note{text-align:center;font-size:10px;color:var(--text-dim);margin-top:20px;line-height:1.6}
+#page3 .section-title{font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--ice);text-transform:uppercase;margin:6px 0 8px 2px}
+#page3 .ck-dxb{font-size:15px;color:var(--white)}
+#page3{font:14px/1.35 Arial,Helvetica,sans-serif;border-radius:6px;padding:14px}
+#page3 .clock-value{font-size:24px;line-height:1.2;letter-spacing:0}
+#page3 .clock-value .secs{font-size:24px}
+#page3 .ck-main,#page3 .ck-side{padding:10px 12px}
+#page3 .ck-dxb{font-size:14px}
+#page3 .clock-label{font-size:11px;letter-spacing:.08em}
+#page3 .box-title{font-size:12px}
+#page3 .input-group label{font-size:12px;letter-spacing:.02em}
+#page3 .input-group input{font-size:14px;min-height:34px;padding:5px 2px 4px}
+#page3 .clear-btn{font-size:12px}
+#page3 .status-card .sc-label{font-size:12px}
+#page3 .status-card .sc-state{font-size:14px}
+#page3 .status-card .sc-countdown{font-size:16px}
+#page3 .section-title{font-size:12px}
+#page3 .tolerance-note{font-size:12px}
+#page3 .footer-note{font-size:12px}
+#page3 .sc-box{width:70%;min-width:270px;max-width:100%}
+#page3 .input-group label{letter-spacing:0;font-size:11px}
+#page3 .sc-box{width:56%;min-width:215px}
+#page3 .box-title em{display:none}
+#page3 .input-row{gap:6px}
+#page3 .input-group input{padding-left:0;padding-right:0}
+#page3 .sc-box{width:50%;min-width:193px;padding:12px 10px}
+#page3 .input-row{gap:4px}
+#page3 .input-group label{gap:3px;font-size:10.5px}
+#page3 .top-row{display:flex;gap:8px;align-items:stretch;margin-bottom:12px}
+#page3 .top-row .sc-box{flex:0 0 auto;margin-bottom:0}
+#page3 .top-row .status-grid{flex:1 1 0;min-width:0;flex-direction:column;margin-bottom:0;gap:8px}
+#page3 .top-row .status-card{flex:1 1 0;padding:8px 10px;display:flex;flex-direction:column;justify-content:center}
+#page3 .top-row .status-card .sc-label{font-size:11px;margin-bottom:3px}
+#page3 .top-row .status-card .sc-state{font-size:12px;line-height:1.25;margin-bottom:2px}
+#page3 .top-row .status-card .sc-countdown{font-size:15px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #page3{--bg:#050B14;--panel:#0A1420;--panel-2:#0F1E30;--line:#1C3350;--line-bright:#2E5580;--ice:#7FDFFF;--white:#EAF4FA;--amber:#FFB000;--amber-dim:#3D2E00;--red:#FF3B30;--red-dim:#3D0F0C;--green:#39FF6A;--green-dim:#0F2A17;--purple:#B388FF;--gold:#FFD54F;--text-dim:#5F7B94;--teal:#26C6DA;--pink:#F48FB1;--missed:#FFB3AE;--ph:#2E4A66;--nowbg:#ffffff;--nowfg:#050B14;--clk:linear-gradient(180deg,#0C1A2B,#0A1420)}}
+:root[data-theme="dark"] #page3{--bg:#050B14;--panel:#0A1420;--panel-2:#0F1E30;--line:#1C3350;--line-bright:#2E5580;--ice:#7FDFFF;--white:#EAF4FA;--amber:#FFB000;--amber-dim:#3D2E00;--red:#FF3B30;--red-dim:#3D0F0C;--green:#39FF6A;--green-dim:#0F2A17;--purple:#B388FF;--gold:#FFD54F;--text-dim:#5F7B94;--teal:#26C6DA;--pink:#F48FB1;--missed:#FFB3AE;--ph:#2E4A66;--nowbg:#ffffff;--nowfg:#050B14;--clk:linear-gradient(180deg,#0C1A2B,#0A1420)}
+
+</style>
+
+<div class="wrap">
+  <div class="bar">
+    <div class="r1">
+      <div class="pills" id="hotbar"></div>
+      <div class="now" id="now" hidden></div>
+      <span class="sp"></span>
+      <div class="clock"><span>UTC</span><b id="clk">--:--:--</b></div>
+      <button class="tb fsb" id="fs" type="button" aria-label="Full screen" title="Full screen" hidden><svg id="fsi" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg></button>
+      <button class="tb" id="theme" type="button" aria-label="Switch between light and dark">Dark</button>
+      <button class="tb" id="back" type="button">&larr; Back</button>
+      <button class="tb" id="restart" type="button">Restart</button>
+      <button class="tb danger" id="reset" type="button">New flight</button>
+    </div>
+    <div class="hint" id="hint" hidden></div>
+  </div>
+
+  <div class="pgs" role="group" aria-label="Page"><button type="button" id="pg1" aria-pressed="true">Worksheet</button><button type="button" id="pg2" aria-pressed="false">Snowfall intensity</button><button type="button" id="pg3" aria-pressed="false">Slot calculator</button></div>
+
+  <div class="p2" id="page2" hidden>
+    <h2>Snowfall intensity</h2>
+    <p class="note"><b>Reference only.</b> Check against your current published precipitation / snowfall intensity chart. This is not a certified source.</p>
+    <div class="iin">
+      <div class="fld"><label for="iT">Temperature (&deg;C)</label><input id="iT" type="text" inputmode="decimal" placeholder="e.g. -3" autocomplete="off"></div>
+      <div class="fld"><label for="iV">Visibility</label><input id="iV" type="text" inputmode="text" placeholder="e.g. 1600" autocomplete="off"></div>
+      <div class="fld" style="flex:0 1 130px"><label>Unit</label><div class="tg" id="iU"><button type="button" data-v="sm" aria-pressed="false">SM</button><button type="button" data-v="m" aria-pressed="true">M</button></div></div>
+      <div class="fld" style="flex:1 1 200px"><label>Light</label><div class="tg" id="iD"><button type="button" data-v="day" aria-pressed="true">&#9728; Day</button><button type="button" data-v="night" aria-pressed="false">&#9789; Night</button></div></div>
+    </div>
+    <div class="res" id="iR"></div>
+    <h3>Visibility rules</h3>
+    <div class="pol" style="border-color:var(--accent);font-size:13.5px;line-height:1.5"><p style="margin:0 0 10px">The METAR/SPECI reported visibility or flight crew observed visibility will be used with this visibility table to establish snowfall intensity for Type I, II, III and IV holdover time guidelines, during <span style="font-weight:700;color:var(--okg)">snow</span>, <span style="font-weight:700;color:var(--okg)">snow grain</span>, or <span style="font-weight:700;color:var(--okg)">snow pellet</span> precipitation conditions. This visibility table will also be used when <span style="font-weight:700;color:var(--okg)">snow</span>, <span style="font-weight:700;color:var(--okg)">snow grains</span>, or <span style="font-weight:700;color:var(--okg)">snow pellets</span> are accompanied by <span style="font-weight:700;color:var(--okg)">blowing</span> or <span style="font-weight:700;color:var(--okg)">drifting</span> <span style="font-weight:700;color:var(--okg)">snow</span>, or when <span style="font-weight:700;color:var(--okg)">snow</span> is mixed with <span style="font-weight:700;color:var(--okg)">ice crystals</span>, <span style="font-weight:700;color:var(--okg)">freezing fog</span>, <span style="font-weight:700;color:var(--okg)">rain</span> or <span style="font-weight:700;color:var(--okg)">drizzle</span> in the METAR/SPECI.<br><span style="display:inline-block;margin-top:6px">Codes: <span style="font-weight:700;color:var(--okg);font-family:ui-monospace,Menlo,Consolas,monospace">SN &middot; SG &middot; GS &middot; BLSN &middot; DRSN &middot; IC &middot; FZFG &middot; RA &middot; DZ</span></span></p><p style="margin:0 0 10px;font-weight:700;color:var(--red)">The use of Runway Visual Range (RVR) is not permitted for determining visibility used with the holdover tables.</p><p style="margin:0">Rarely, there may be circumstances where the METAR/SPECI reported visibility or flight crew observed visibility is substantially reduced due to <span style="font-weight:700;color:var(--okg)">obscuration conditions</span> such as <span style="font-weight:700;color:var(--okg)">fog</span> (<span style="font-weight:700;color:var(--red)">not freezing fog</span>), <span style="font-weight:700;color:var(--okg)">mist</span> above 0&deg;C, <span style="font-weight:700;color:var(--okg)">dust</span>, <span style="font-weight:700;color:var(--okg)">haze</span>, or <span style="font-weight:700;color:var(--okg)">smoke</span>. These <span style="font-weight:700;color:var(--okg)">obscuration conditions</span> contribute very little to the overall catch rate at the wing surface and using this visibility table would likely overestimate the <span style="font-weight:700;color:var(--okg)">snow</span> fall intensity. Under these conditions and with a careful assessment by the flight crew to ensure that the <span style="font-weight:700;color:var(--okg)">obscuration conditions</span> are not concealing significant snowfall intensities, the <span style="font-weight:700;color:var(--okg)">METAR/SPECI reported snowfall intensity can be used</span>.<br><span style="display:inline-block;margin-top:6px">Codes: <span style="font-weight:700;color:var(--okg);font-family:ui-monospace,Menlo,Consolas,monospace">FG &middot; BR &middot; DU &middot; HZ &middot; FU</span> <span style="font-weight:700;color:var(--red);font-family:ui-monospace,Menlo,Consolas,monospace">&middot; FZFG</span></span></p></div>
+    <h3>Reference table</h3>
+    <table class="itab" id="iTab"><thead><tr><th rowspan="2" style="width:18%">Vis</th><th colspan="2">Day</th><th colspan="2">Night</th></tr><tr><th data-c="dayCold">&le;-1&deg;C</th><th data-c="dayWarm">&gt;-1&deg;C</th><th data-c="nightCold">&le;-1&deg;C</th><th data-c="nightWarm">&gt;-1&deg;C</th></tr></thead><tbody id="iTb"></tbody></table>
+    <h3>Company policy</h3>
+    <div class="pol"><b>Takeoff NOT permitted during</b><ul><li>Heavy ice pellets, moderate and heavy freezing rain, and hail</li><li>Heavy snow unless in accordance with OM-C 10.3.12</li><li>Ice pellets and small hail unless in accordance with OM-C 10.3.11</li></ul></div>
+  </div>
+
+  <div id="page3" hidden>
+  <div class="clock-panel"><div class="ck-main"><div class="clock-label">UTC</div><div class="clock-value" id="sl_liveClock">--:--<span class="secs">:--</span></div></div><div class="ck-side"><div class="clock-label">Date</div><div class="ck-dxb" id="sl_clockDate">&mdash;</div></div></div>
+  <div class="top-row">
+  <div class="sc-box">
+    <div class="box-head"><span class="box-title">Times <em>UTC &middot; 24h</em></span><button type="button" class="clear-btn" id="sl_clearBtn">Clear all</button></div>
+    <div class="input-row">
+      <div class="input-group eobt"><label><i></i>EOBT</label><input type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="--:--" id="sl_eobtInput"></div>
+      <div class="input-group tsat"><label><i></i>TSAT</label><input type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="--:--" id="sl_tsatInput"></div>
+      <div class="input-group ctot"><label><i></i>CTOT</label><input type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="--:--" id="sl_ctotInput"></div>
+    </div>
+    <div class="input-row">
+      <div class="input-group deice"><label><i></i>De-Ice</label><input type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="--:--" id="sl_deiceInput"></div>
+      <div class="input-group minhot"><label><i></i>Min HOT</label><input type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="--:--" id="sl_minHotInput"></div>
+      <div class="input-group maxhot"><label><i></i>Max HOT</label><input type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="--:--" id="sl_maxHotInput"></div>
+    </div>
+    <input type="checkbox" id="sl_dxbToggle" hidden>
+  </div>
+  <div class="status-grid">
+    <div class="status-card state-empty" id="sl_tsatCard"><div class="sc-label" id="sl_tsatCardLabel">TSAT Window</div><div class="sc-state" id="sl_tsatState">Enter TSAT</div><div class="sc-countdown" id="sl_tsatCountdown">&mdash;</div></div>
+    <div class="status-card state-empty" id="sl_ctotCard"><div class="sc-label">CTOT Window</div><div class="sc-state" id="sl_ctotState">Enter CTOT</div><div class="sc-countdown" id="sl_ctotCountdown">&mdash;</div></div>
+  </div>
+  </div>
+  <div class="section-title">Timeline</div>
+  <div class="timeline-wrap">
+    <div class="timeline-empty" id="sl_tlEmpty">Enter at least one time to see the timeline</div>
+    <div class="timeline" id="sl_timeline" style="display:none;">
+      <div class="tl-axis"></div>
+      <div class="tl-band eobt" id="sl_eobtBand" style="display:none;"></div>
+      <div class="tl-band ctot" id="sl_ctotBand" style="display:none;"></div>
+      <div class="tl-band tsat" id="sl_tsatBand" style="display:none;"></div>
+      <div class="tl-band deice" id="sl_deiceBand" style="display:none;"></div>
+      <div class="tl-center eobt" id="sl_eobtCenter" style="display:none;"></div>
+      <div class="tl-center ctot" id="sl_ctotCenter" style="display:none;"></div>
+      <div class="tl-center tsat" id="sl_tsatCenter" style="display:none;"></div>
+      <div class="tl-marklabel eobt-lbl" id="sl_eobtLabel" style="display:none;"><div class="name">EOBT</div><div class="time" id="sl_eobtLabelTime"></div><div class="range" id="sl_eobtLabelRange"></div></div>
+      <div class="tl-marklabel ctot-lbl" id="sl_ctotLabel" style="display:none;"><div class="name">CTOT</div><div class="time" id="sl_ctotLabelTime"></div><div class="range" id="sl_ctotLabelRange"></div></div>
+      <div class="tl-marklabel tsat-lbl" id="sl_tsatLabel" style="display:none;"><div class="name">TSAT</div><div class="time" id="sl_tsatLabelTime"></div><div class="range" id="sl_tsatLabelRange"></div></div>
+      <div class="tl-marklabel deice-lbl" id="sl_deiceLabel" style="display:none;"><div class="name">De-Ice</div><div class="range" id="sl_deiceLabelRange"></div></div>
+      <div class="tl-triangle minhot" id="sl_minHotTriangle" style="display:none;"></div>
+      <div class="tl-triangle maxhot" id="sl_maxHotTriangle" style="display:none;"></div>
+      <div class="tl-marklabel minhot-lbl" id="sl_minHotLabel" style="display:none;"><div class="name">Min HOT</div><div class="time" id="sl_minHotLabelTime"></div></div>
+      <div class="tl-marklabel maxhot-lbl" id="sl_maxHotLabel" style="display:none;"><div class="name">Max HOT</div><div class="time" id="sl_maxHotLabelTime"></div></div>
+      <div class="tl-dxb-dot brf" id="sl_dxbBrfDot" style="display:none;"></div>
+      <div class="tl-dxb-dot zfw" id="sl_dxbZfwDot" style="display:none;"></div>
+      <div class="tl-marklabel dxb-lbl brf" id="sl_dxbBrfLabel" style="display:none;"><div class="name">Crew Brief</div><div class="time" id="sl_dxbBrfTime"></div></div>
+      <div class="tl-marklabel dxb-lbl zfw" id="sl_dxbZfwLabel" style="display:none;"><div class="name">ZFW</div><div class="time" id="sl_dxbZfwTime"></div></div>
+      <div class="tl-now-line" id="sl_nowLine" style="display:none;"></div>
+      <div class="tl-now-label" id="sl_nowLabel" style="display:none;">NOW</div>
+    </div>
+    <div class="tl-ticks" id="sl_tlTicks"></div>
+    <div id="sl_tlZone" style="text-align:center;font-size:10px;color:var(--text-dim);margin-top:6px;"></div>
+    <div class="legend" id="sl_tlLegend" style="display:none;margin-top:8px;">
+      <span><span class="dot" style="background:var(--green);"></span> CTOT &minus;5/+10</span>
+      <span><span class="dot" style="background:var(--amber);"></span> EOBT &minus;5/+10</span>
+      <span id="sl_deiceLegendItem" style="display:none;"><span class="dot" style="background:var(--purple);"></span> De-Ice (15 min)</span>
+      <span id="sl_minHotLegendItem" style="display:none;"><span style="color:var(--gold);">&#9660;</span> Min HOT Expire</span>
+      <span id="sl_maxHotLegendItem" style="display:none;"><span style="color:var(--red);">&#9650;</span> Max HOT Expire</span>
+      <span id="sl_tsatLegendItem" style="display:none;"><span class="dot" style="background:var(--ice);"></span> TSAT &plusmn;5</span>
+      <span id="sl_dxbLegendItem" style="display:none;"><span style="color:var(--pink);">&#9670;</span> Crew Brief &nbsp;<span style="color:var(--teal);">&#9670;</span> ZFW</span>
+      <span><span class="dot" style="background:var(--nowbg);"></span> NOW</span>
+    </div>
+  </div>
+  <div class="tolerance-note"><strong>TSAT tolerance:</strong> &minus;5 / +5 min &mdash; pushback should occur within this window.<br><strong>CTOT tolerance:</strong> &minus;5 / +10 min &mdash; aircraft must be airborne within this window, or the slot is missed and a new CTOT must be requested.</div>
+  <div class="footer-note">All times UTC (Zulu). Timeline and clock derive from device UTC time regardless of local timezone setting.<br>For situational awareness only &mdash; always comply with ATC/ATFM instructions.</div>
+</div>
+
+  <div class="sheet" id="sheet">
+    <svg class="chart" id="chart" viewBox="35 38 385 1217" role="group" aria-label="Decision flow chart. Tap YES or NO at the highlighted question.">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker>
+        <marker id="ai" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker>
+      </defs>
+      <rect x="35" y="38" width="385" height="1217" rx="22" style="fill:var(--paper);stroke:var(--ink)" stroke-width="1.5"/>
+      <text x="77" y="66" font-size="15.5" font-weight="700">DE-ICING / ANTI-ICING WORKSHEET</text>
+      <g id="edges"></g>
+      <g id="nodes"></g>
+      <g id="labels"></g>
+    </svg>
+
+    <div class="col">
+      <section class="card">
+        <h3>BEFORE TREATMENT</h3>
+        <div style="font-size:12.5px;line-height:1.35">Takeoff <b>NOT</b> permitted during:</div>
+        <ul>
+          <li><b>Heavy ice pellets</b>, <b>moderate and heavy freezing rain</b>, and <b>hail</b>.</li>
+          <li><b>Heavy snow</b> unless in accordance with OM-C 10.3.12</li>
+          <li><b>Ice pellets</b> and <b>small hail</b> unless in accordance with OM-C 10.3.11</li>
+        </ul>
+        <div class="ln"><label for="prov">Provider Callsign and Frequency:</label><span class="fill"><input class="u" id="prov" data-k="prov" type="text" autocomplete="off"></span></div>
+        <div class="ln"><label for="brand">Fluid Type and Brand:</label><span class="fill"><input class="u" id="brand" data-k="brand" type="text" autocomplete="off"></span></div>
+        <div class="ln"><label for="lsel">Location / distance from runway:</label><span class="fill"><select class="u sel" id="lsel" aria-label="Stand or remote"><option value=""></option><option>Stand</option><option>Remote</option></select></span></div>
+        <div class="ln mid"><b>Engines On procedure? <span style="font-weight:400">(circle)</span></b>
+          <span class="yn" data-seg="eng"><button type="button" class="opt" data-v="Y" aria-pressed="false">Y</button><span style="align-self:center;font-weight:700">/</span><button type="button" class="opt" data-v="N" aria-pressed="false">N</button></span></div>
+        <div class="ln"><label for="spec">Special Procedures (CCI/AOI/CONOTAM):</label><span class="fill"><input class="u" id="spec" data-k="spec" type="text" autocomplete="off"></span></div>
+        <div class="ln" style="margin-top:6px"><span class="fill"><input class="u" id="spec2" data-k="spec2" type="text" aria-label="Special procedures, second line" autocomplete="off"></span></div>
+        <button type="button" class="cb" data-chk="cabin" aria-pressed="false" style="margin-top:6px"><span>Advise Cabin Crew that de-icing will take place</span><i>&#10003;</i></button>
+        <button type="button" class="cb" data-chk="pa" aria-pressed="false"><span>Advise passengers via PA before de-icing <small>(OM-A 14.2.3.2)</small></span><i>&#10003;</i></button>
+      </section>
+
+      <section class="card">
+        <h3>LOCAL AREA DE-ICING <small>(refer to OM-C 10.3.3.5)</small></h3>
+        <p class="red" style="text-align:center;margin:0;font-size:12.5px">Ensure both sides of the aeroplane receive the same treatment, even if only one wing is affected. HOLD OVER TIMES DO NOT APPLY.</p>
+        <button type="button" class="cb" data-chk="local" aria-pressed="false" style="margin-top:6px"><span style="font-weight:400;font-size:12px">Local area de-icing in use (tick to grey out the HOT section)</span><i>&#10003;</i></button>
+      </section>
+
+      <section class="card" id="hotCard">
+        <h3>HOLD OVER TIME (HOT) CALCULATION</h3>
+        <div class="ln mid"><b>Fluid Type: <span style="font-weight:400">(circle)</span></b>
+          <span class="yn" data-seg="ftype" style="gap:6px"><button type="button" class="opt" data-v="I" aria-pressed="false">I</button><button type="button" class="opt" data-v="II" aria-pressed="false">II</button><button type="button" class="opt" data-v="III" aria-pressed="false">III</button><button type="button" class="opt" data-v="IV" aria-pressed="false">IV</button></span></div>
+        <div class="ln wrapm stk"><label for="bsel">Fluid Brand and Concentration (%):</label><span class="fill" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><select class="u sel" id="bsel" style="flex:5 1 0;min-width:0" aria-label="Fluid brand"></select><select class="u sel mono" id="csel" style="flex:1 1 0;min-width:84px" aria-label="Concentration"></select><input class="u mono" id="conc" data-k="conc" type="text" placeholder="e.g. 85/15" style="flex:1 1 100%" aria-label="Concentration, typed" autocomplete="off" hidden></span></div>
+        <div class="ln wrapm" id="addRow" hidden><label for="bnew">New brand:</label><span class="fill" style="display:flex;gap:8px;align-items:flex-end"><input class="u" id="bnew" type="text" autocomplete="off"><button type="button" class="mini" id="badd">Add</button></span></div>
+        <div class="ln wrapm stk"><label for="wsel">Weather condition(s) considered:<small>For snowfall intensity refer to OM-C 10.3.1.2</small></label><span class="fill" style="display:flex;flex-direction:column;gap:4px"><select class="u sel" id="wsel" aria-label="Weather condition considered"></select></span></div>
+        <div class="ln wrapm"><label for="temp">Temperature (&deg;C):<small>Use lower of OAT or wing skin temp after refuelling (refer to OM-C 10.3.7.2 if unacceptably restrictive)</small></label><span class="fill"><input class="u mono" id="temp" data-k="temp" type="text" inputmode="decimal" autocomplete="off"></span></div>
+        <div class="ln wrapm"><b>Holdover Time (mins):</b>
+          <span class="fill" style="display:flex;gap:10px;align-items:flex-end"><label for="hmin" style="font-weight:400">Min:</label><input class="u mono" id="hmin" data-k="hmin" style="flex:1 1 60px" type="text" inputmode="numeric" autocomplete="off"><label for="hmax" style="font-weight:400">Max:</label><input class="u mono" id="hmax" data-k="hmax" style="flex:1 1 60px" type="text" inputmode="numeric" autocomplete="off"></span></div>
+        <div class="ln wrapm"><label for="start">Anti-ice application start (UTC):</label><span class="fill" style="display:flex;gap:8px;align-items:flex-end"><input class="u mono" id="start" data-k="start" type="text" inputmode="numeric" maxlength="5" placeholder="HHMM" autocomplete="off"><button type="button" class="mini" id="nowBtn">Now</button></span></div>
+        <div class="ln wrapm"><b>Minimum HOT expires (UTC):</b><span class="fill" style="display:flex;gap:8px;align-items:flex-end"><input class="u mono" id="minExp" type="text" readonly tabindex="-1" aria-label="Minimum HOT expires, calculated"><span class="cd" id="minLeft"></span></span></div>
+        <p>When minimum HOT has expired, and precipitation has occurred after the initiation of anti-icing fluid application, perform PCI within 5 mins of takeoff. (Only applicable to type II / III / IV fluid)</p>
+        <div class="ln wrapm"><b>Maximum HOT expires (UTC):</b><span class="fill" style="display:flex;gap:8px;align-items:flex-end"><input class="u mono" id="maxExp" type="text" readonly tabindex="-1" aria-label="Maximum HOT expires, calculated"><span class="cd" id="maxLeft"></span></span></div>
+        <p>When maximum HOT has expired, and precipitation has occurred after the initiation of anti-icing fluid application, the Flight Crew either needs to organise an external PCI after ensuring minimum holdover time equals or exceeds 20 minutes, or return for a complete de-icing treatment to remove all fluid residues before applying a new anti-icing step.</p>
+        <p style="font-weight:700">Irrespective of the Hold Over Time (HOT), anti-icing protection expires at the commencement of the takeoff roll due to aerodynamic shedding of fluid.</p>
+      </section>
+
+      <section class="card">
+        <h3>POST TREATMENT</h3>
+        <button type="button" class="pt" data-chk="p1" aria-pressed="false"><i>&#10003;</i><span class="lead"><span>DE-ICING / ANTI-ICING REPORT</span><span class="dots"></span></span><span class="rt">RECEIVE</span></button>
+        <button type="button" class="pt r" data-chk="p2" aria-pressed="false"><i>&#10003;</i><span class="lead"><span>DE-ICING CREW SHALL REPORT</span><span class="dots"></span></span><span class="rt">&ldquo;ALL EQUIPMENT CLEAR&rdquo;</span></button>
+        <button type="button" class="pt" data-chk="p3" aria-pressed="false"><i>&#10003;</i><span class="lead"><span>SUPPLEMENTAL / NORMAL PROCEDURES</span><span class="dots"></span></span><span class="rt">RESUME</span></button>
+        <button type="button" class="pt" data-chk="p4" aria-pressed="false"><i>&#10003;</i><span class="lead"><span>ENGINE RUN UP / ICE SHEDDING</span><span class="dots"></span></span><span class="rt">AS REQUIRED</span></button>
+        <button type="button" class="pt" data-chk="p5" aria-pressed="false" style="align-items:flex-start"><i style="margin-top:2px">&#10003;</i><span style="font-weight:400;font-size:12px;line-height:1.35">Enter the treatment details in Techlog &ldquo;Ground De-Icing/Anti-Icing Fluid&rdquo; section on Release page with signature. If a specific fluid type was used for HOT calculation, record the brand name in the DEFECTS box as an info entry.</span></button>
+      </section>
+    </div>
+
+    <div class="foot"><span>Flight Ops Fleet/Risk</span><span>Version 2.0</span></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var KEY='deice_ws_v2';
+  var T={
+    start:{k:'box',cls:'blue',x:78,y:94,w:172,h:57,l:['Critical surfaces','contaminated or likely to','become contaminated'],q:'Critical surfaces contaminated or likely to become contaminated.',tip:'Tap the blue box to begin.',next:'treat'},
+    treat:{k:'box',x:78,y:187,w:172,h:62,l:['Perform','De-Icing / Anti-Icing Treatment','+ Post Treatment Check'],q:'Perform de-icing / anti-icing treatment and post-treatment check.',tip:'Tap the box when treatment and check are done.',next:'ptc'},
+    ptc:{k:'box',x:78,y:297,w:172,h:62,l:['<b>MANDATORY</b>','Perform Pre-Takeoff Check'],q:'MANDATORY: perform pre-takeoff check (approaching takeoff time).',tip:'Tap the box when the pre-takeoff check is done.',next:'q1'},
+    q1:{k:'dia',cx:164,cy:466,hw:87,hh:66,l:['Precipitation or','FZFG occurred','since start of final','fluid application?'],q:'Precipitation or FZFG occurred since start of final fluid application?',yes:'q2',no:'q3',ya:[164,544],na:[274,466]},
+    q2:{k:'dia',cx:164,cy:637,hw:85,hh:66,l:['Minimum HOT','expired or a report','received from','cabin concerning','wing condition?'],q:'Minimum HOT expired or a report received from cabin concerning wing condition?',yes:'q4',no:'q3',ya:[164,716],na:[272,637],hot:'min'},
+    q3:{k:'dia',cx:311,cy:745,hw:86,hh:67,l:['Doubts over','effectiveness of','anti-icing fluid?','e.g. Jet blast'],q:'Doubts over effectiveness of anti-icing fluid, e.g. jet blast?',yes:'q4',no:'go',ya:[203,745],na:[311,828]},
+    q4:{k:'dia',cx:164,cy:851,hw:86,hh:66,l:['Type II, III or IV','fluid used?'],q:'Type II, III or IV fluid used?',yes:'pci',no:'treat',ya:[164,934],na:[60,851]},
+    pci:{k:'box',x:78,y:955,w:172,h:130,l:['<b>MANDATORY</b>','Perform PCI within 5 min','prior to takeoff. If maximum','HOT expired either perform','external PCI after ensuring','minimum holdover time','is 20 min or more, or','return for treatment.'],q:'MANDATORY: perform PCI within 5 min prior to takeoff. If maximum HOT expired, either perform an external PCI after ensuring minimum holdover time is 20 min or more, or return for treatment.',tip:'Tap the box when the PCI is done.',next:'q5',hot:'max'},
+    q5:{k:'dia',cls:'pink',cx:164,cy:1182,hw:64,hh:50,l:['Has anti-icing','fluid failed?'],q:'Has anti-icing fluid failed?',yes:'treat',no:'go',ya:[80,1182],na:[247,1182]},
+    go:{k:'box',cls:'green',x:278,y:1160,w:107,h:47,l:['<b>TAKEOFF</b>','<b>ALLOWED</b>'],end:1,q:'TAKEOFF ALLOWED.',tip:'Anti-icing protection expires at the commencement of the takeoff roll. Make sure the Techlog entry is made and signed.'}
+  };
+  var E=[
+    ['start','treat','M164 151V187'],['treat','ptc','M164 249V297'],['ptc','q1','M164 359V400'],
+    ['q1','q2','M164 532V571'],['q1','q3','M251 466H311V678'],['q2','q3','M249 637H311'],['q2','q4','M164 703V785'],
+    ['q3','q4','M225 745H164'],['q3','go','M311 812V1160'],['q4','treat','M78 851H55V225H78'],['q4','pci','M164 917V955'],
+    ['pci','q5','M164 1085V1132'],['q5','treat','M100 1182H55V225H78'],['q5','go','M228 1182H278']
+  ];
+  var D={f:{eng:'',ftype:'',cabin:0,pa:0,local:0,p1:0,p2:0,p3:0,p4:0,p5:0,custom:{I:[],II:[],III:[],IV:[]}},stack:['start'],ii:{t:'',v:'',u:'m',d:'day'},pg:1};
+  var S=JSON.parse(JSON.stringify(D));
+  try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&o.f&&o.stack&&T[o.stack[o.stack.length-1]])S=o;}}catch(e){}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+  var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+  var NS='http://www.w3.org/2000/svg';
+  var pad=function(n){return (n<10?'0':'')+n};
+  function utcSec(){var d=new Date();return d.getUTCHours()*3600+d.getUTCMinutes()*60+d.getUTCSeconds();}
+  function parseT(v){var m=String(v||'').replace(/[^0-9]/g,'');if(m.length<3||m.length>4)return null;var h=+m.slice(0,m.length-2),mi=+m.slice(-2);if(h>23||mi>59)return null;return h*60+mi;}
+  function fmtT(min){min=((min%1440)+1440)%1440;return pad(Math.floor(min/60))+':'+pad(min%60);}
+  function hotMin(v){v=String(v||'').trim();if(!v)return NaN;var m=v.match(/^(\d+):(\d{1,2})$/);if(m)return parseInt(m[1],10)*60+parseInt(m[2],10);var d=v.replace(/\D/g,'');if(!d)return NaN;if(d.length>=3)return parseInt(d.slice(0,-2),10)*60+parseInt(d.slice(-2),10);return parseInt(d,10);}
+  function expiry(k){var st=parseT(S.f.start),n=hotMin(S.f[k==='min'?'hmin':'hmax']);if(st==null||isNaN(n))return null;return (st+n)%1440;}
+  function left(e){var d=((e*60-utcSec())%86400+86400)%86400;return d>43200?d-86400:d;}
+  function fmtLeft(s){var a=Math.abs(s),m=Math.floor(a/60),h=Math.floor(m/60);var t=h?h+'h '+pad(m%60)+'m':m+' min';return s>=0?t+' left':'expired '+t+' ago';}
+  function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+  function lines(g,cx,cy,ls,fs,lh){var y0=cy-(ls.length-1)*lh/2;ls.forEach(function(s,i){var t=el('text',{x:cx,y:y0+i*lh,'text-anchor':'middle','dominant-baseline':'central','font-size':fs},g);var b=/^<b>(.*)<\/b>$/.exec(s);if(b){t.setAttribute('font-weight','700');t.textContent=b[1];}else t.textContent=s;});}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+  var gE=$('#edges'),gN=$('#nodes'),gL=$('#labels'),edgeEl={},nodeEl={},lblEl={};
+  E.forEach(function(e){edgeEl[e[0]+'>'+e[1]]=el('path',{d:e[2],'class':'edge','marker-end':'url(#ah)'},gE);});
+  Object.keys(T).forEach(function(id){
+    var n=T[id],g=el('g',{'class':'node '+(n.cls||'')},gN);nodeEl[id]=g;
+    if(n.k==='box'){
+      el('rect',{x:n.x,y:n.y,width:n.w,height:n.h,rx:n.end?9:12,'class':'shape'},g);
+      lines(g,n.x+n.w/2,n.y+n.h/2,n.l,id==='go'?13:11,14);
+      if(!n.end){g.classList.add('tap');g.setAttribute('role','button');g.setAttribute('tabindex','0');g.setAttribute('aria-label',n.q);
+        g.addEventListener('click',function(){act(id,'next');});g.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();act(id,'next');}});}
+    }else{
+      el('polygon',{points:[[n.cx,n.cy-n.hh],[n.cx+n.hw,n.cy],[n.cx,n.cy+n.hh],[n.cx-n.hw,n.cy]].join(' '),'class':'shape'},g);
+      lines(g,n.cx,n.cy,n.l,10.5,13);
+      [['yes',n.ya,'y','YES'],['no',n.na,'n','NO']].forEach(function(a){
+        var q=el('g',{'class':'al '+a[2],role:'button',tabindex:'0','aria-label':a[3]+': '+n.q},gL);
+        el('rect',{'class':'hit',x:a[1][0]-26,y:a[1][1]-19,width:52,height:38},q);
+        el('rect',{'class':'bg',x:a[1][0]-18,y:a[1][1]-10,width:36,height:20,rx:10},q);
+        var t=el('text',{x:a[1][0],y:a[1][1],'text-anchor':'middle','dominant-baseline':'central'},q);t.textContent=a[3];
+        q.addEventListener('click',function(){act(id,a[0]);});q.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();act(id,a[0]);}});
+        lblEl[id+a[2]]=q;});
+    }
+  });
+  (function(){el('rect',{x:90,y:269,width:142,height:14,style:'fill:var(--paper)'},gL);var t=el('text',{x:93,y:278,'font-size':'8.5','font-weight':'700'},gL);t.textContent='APPROACHING TAKEOFF TIME';})();
+
+  function setTheme(t,keep){document.documentElement.setAttribute('data-theme',t);$('#theme').textContent=t==='dark'?'Light':'Dark';if(keep)try{localStorage.setItem('deice_theme',t);}catch(e){}}
+  var th='light';try{th=localStorage.getItem('deice_theme')||'light';}catch(e){}
+  setTheme(th==='dark'?'dark':'light',false);
+  $('#theme').addEventListener('click',function(){setTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark',true);});
+  /* ---- page 2: snowfall intensity (rows from the earlier de-icing workflow app) ---- */
+  var IR=[
+   {sm:'\u22641/4',m:'\u2264400',smx:0.375,mx:600,dayCold:'heavy',dayWarm:'heavy',nightCold:'heavy',nightWarm:'heavy'},
+   {sm:'1/2',m:'800',smx:0.625,mx:1000,dayCold:'moderate',dayWarm:'heavy',nightCold:'heavy',nightWarm:'heavy'},
+   {sm:'3/4',m:'1200',smx:0.875,mx:1400,dayCold:'moderate',dayWarm:'moderate',nightCold:'heavy',nightWarm:'heavy'},
+   {sm:'1',m:'1600',smx:1.125,mx:1800,dayCold:'light',dayWarm:'light',nightCold:'moderate',nightWarm:'heavy'},
+   {sm:'1 1/4',m:'2000',smx:1.375,mx:2200,dayCold:'light',dayWarm:'light',nightCold:'moderate',nightWarm:'moderate'},
+   {sm:'1 1/2',m:'2400',smx:1.625,mx:2600,dayCold:'light',dayWarm:'light',nightCold:'moderate',nightWarm:'moderate'},
+   {sm:'1 3/4',m:'2800',smx:1.875,mx:3000,dayCold:'light',dayWarm:'light',nightCold:'light',nightWarm:'light'},
+   {sm:'2',m:'3200',smx:2.25,mx:3600,dayCold:'verylight',dayWarm:'verylight',nightCold:'light',nightWarm:'light'},
+   {sm:'2 1/2',m:'4000',smx:2.75,mx:4400,dayCold:'verylight',dayWarm:'verylight',nightCold:'light',nightWarm:'light'},
+   {sm:'3',m:'4800',smx:3.25,mx:5200,dayCold:'verylight',dayWarm:'verylight',nightCold:'verylight',nightWarm:'light'},
+   {sm:'\u22653 1/2',m:'\u22655600',smx:Infinity,mx:Infinity,dayCold:'verylight',dayWarm:'verylight',nightCold:'verylight',nightWarm:'verylight'}];
+  var IL={heavy:'Heavy',moderate:'Moderate',light:'Light',verylight:'Very Light'};
+  $('#iTb').innerHTML=IR.map(function(r){return '<tr><td class="vc">'+r.sm+'<span>'+r.m+' m</span></td>'+['dayCold','dayWarm','nightCold','nightWarm'].map(function(c){return '<td class="c '+r[c]+'" data-c="'+c+'">'+IL[r[c]]+'</td>';}).join('')+'</tr>';}).join('');
+  function parseVis(v){v=String(v||'').trim();if(!v)return null;var m=v.match(/^(\d+)[\s-]+(\d+)\/(\d+)$/);if(m)return +m[1]+(+m[2])/(+m[3]);m=v.match(/^(\d+)\/(\d+)$/);if(m)return(+m[1])/(+m[2]);var f=parseFloat(v.replace(',','.'));return isNaN(f)?null:f;}
+  function drawII(){
+    if(!S.ii)S.ii={t:'',v:'',u:'m',d:'day'};
+    var ii=S.ii;
+    if($('#iT').value!==ii.t&&document.activeElement!==$('#iT'))$('#iT').value=ii.t;
+    if($('#iV').value!==ii.v&&document.activeElement!==$('#iV'))$('#iV').value=ii.v;
+    $('#iV').placeholder=ii.u==='sm'?'e.g. 1 1/4 or 1.5':'e.g. 1600';
+    $$('#iU button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.v===ii.u?'true':'false');});
+    $$('#iD button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.v===ii.d?'true':'false');});
+    var tn=ii.t===''?null:parseFloat(String(ii.t).replace(',','.')),vn=parseVis(ii.v);
+    var cold=tn!==null&&!isNaN(tn)&&tn<=-1,col=(ii.d==='day'?'day':'night')+(cold?'Cold':'Warm');
+    $$('#iTab .act,#iTab .rowact,#iTab .colact').forEach(function(e){e.classList.remove('act','rowact','colact');});
+    $$('#iTab th[data-c="'+col+'"]').forEach(function(e){e.classList.add('colact');});
+    var R=$('#iR');
+    if(tn===null||isNaN(tn)||vn===null){R.innerHTML='<small>Precipitation / snowfall intensity</small><span class="empty">Enter temperature and visibility</span>';return;}
+    var ix=-1;for(var i=0;i<IR.length;i++){if(vn<=(ii.u==='sm'?IR[i].smx:IR[i].mx)){ix=i;break;}}if(ix<0)ix=IR.length-1;
+    var tr=$$('#iTb tr')[ix];tr.classList.add('rowact');var cell=tr.querySelector('td[data-c="'+col+'"]');cell.classList.add('act');
+    var cat=IR[ix][col];R.innerHTML='<small>Precipitation / snowfall intensity</small><b class="'+cat+'">'+IL[cat]+'</b>';
+  }
+  $('#iT').addEventListener('input',function(){S.ii.t=this.value;save();drawII();});
+  $('#iV').addEventListener('input',function(){S.ii.v=this.value;save();drawII();});
+  $('#iU').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;S.ii.u=b.dataset.v;save();drawII();});
+  $('#iD').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;S.ii.d=b.dataset.v;save();drawII();});
+  function page(n){S.pg=n;save();$('#page2').hidden=n!==2;$('#page3').hidden=n!==3;$('#sheet').hidden=n!==1;$('#pg1').setAttribute('aria-pressed',n===1?'true':'false');$('#pg2').setAttribute('aria-pressed',n===2?'true':'false');$('#pg3').setAttribute('aria-pressed',n===3?'true':'false');if(n===2)drawII();}
+  $('#pg1').addEventListener('click',function(){page(1);});$('#pg2').addEventListener('click',function(){page(2);});$('#pg3').addEventListener('click',function(){page(3);});
+
+  (function(){
+    var de=document.documentElement,req=de.requestFullscreen||de.webkitRequestFullscreen,ex=document.exitFullscreen||document.webkitExitFullscreen,b=$('#fs'),tm;
+    b.hidden=false;
+    var isFs=function(){return !!(document.fullscreenElement||document.webkitFullscreenElement);};
+    function icon(){$('#fsi').innerHTML=isFs()?'<path d="M6 2v4H2M16 6h-4V2M12 16v-4h4M2 12h4v4"/>':'<path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/>';b.setAttribute('aria-label',isFs()?'Exit full screen':'Full screen');}
+    function say(){var he=$('#hint');he.textContent='Full screen is not allowed here. Open the downloaded file in Safari, or use Share, then Add to Home Screen.';he.hidden=false;clearTimeout(tm);tm=setTimeout(function(){var n=T[cur()];if(!hotHint(n.hot||'')) he.hidden=true;},6000);}
+    b.addEventListener('click',function(){
+      if(isFs()){try{ex.call(document);}catch(e){}return;}
+      if(!req||document.fullscreenEnabled===false){say();return;}
+      try{var p=req.call(de);if(p&&p.catch)p.catch(say);}catch(e){say();return;}
+      setTimeout(function(){if(!isFs())say();},700);
+    });
+    document.addEventListener('fullscreenchange',icon);document.addEventListener('webkitfullscreenchange',icon);
+  })();
+  function cur(){return S.stack[S.stack.length-1];}
+  var blk=null;
+  function minLow(){var m=hotMin(S.f.hmin);return !!S.f.ftype&&S.f.ftype!=='I'&&!isNaN(m)&&m<20;}
+  function reasonFor(id,a){
+    if(id==='q4'&&a==='yes'&&S.f.ftype==='I')return 'Type I is selected on the worksheet, so Type II, III or IV was not used. Answer NO, or change the fluid type.';
+    if(id==='q5'&&a==='no'&&minLow())return 'Minimum HOT under 20 minutes, PCI not allowed.';
+    return '';}
+  function applyBlock(){
+    $$('#labels .al.bad,#nodes .node.bad').forEach(function(e){e.classList.remove('bad');});
+    var c=cur(),msg='';
+    if(blk&&blk.id===c&&reasonFor(blk.id,blk.a)){msg=reasonFor(blk.id,blk.a);lblEl[blk.id+(blk.a==='yes'?'y':'n')].classList.add('bad');nodeEl[blk.id].classList.add('bad');}
+    else blk=null;
+    if(!msg&&c==='pci'&&minLow()){msg='Minimum HOT under 20 minutes, PCI not allowed.';nodeEl.pci.classList.add('bad');}
+    var lp=S.stack.lastIndexOf('pci'),lt=S.stack.lastIndexOf('treat');
+    if(lp>lt&&minLow())nodeEl.pci.classList.add('bad');
+    var he=$('#hint');
+    if(msg){he.textContent=msg;he.hidden=false;he.dataset.blk='1';}
+    else if(he.dataset.blk==='1'){he.hidden=true;he.dataset.blk='';}
+  }
+  function blocked(id,a){
+    if(id===cur()&&reasonFor(id,a)){blk={id:id,a:a};applyBlock();return true;}
+    return false;}
+  function act(id,a){
+    if(id===cur()&&blocked(id,a))return;
+    var i=S.stack.lastIndexOf(id);if(i<0)return;
+    if(i<S.stack.length-1)S.stack=S.stack.slice(0,i+1);
+    var n=T[id],nx=a==='yes'?n.yes:a==='no'?n.no:n.next;if(!nx)return;
+    S.stack.push(nx);save();draw();
+  }
+  function hotHint(k){var e=expiry(k);if(e==null)return '';var l=left(e);if(l>=0)return '';
+    return k==='min'?'Minimum HOT has expired ('+fmtT(e)+' UTC).':'Maximum HOT has expired ('+fmtT(e)+' UTC). External PCI with minimum holdover of 20 min or more, or return for treatment.';}
+  function draw(){
+    var c=cur(),path={},seen={},chosen={},i,id;
+    for(i=0;i<S.stack.length;i++){seen[S.stack[i]]=1;if(i){path[S.stack[i-1]+'>'+S.stack[i]]=1;var q=T[S.stack[i-1]];if(q.k==='dia')chosen[S.stack[i-1]]=(q.yes===S.stack[i])?'y':'n';}}
+    for(var k in edgeEl){var on=!!path[k];edgeEl[k].classList.toggle('on',on);edgeEl[k].setAttribute('marker-end',on?'url(#ai)':'url(#ah)');}
+    for(id in nodeEl){nodeEl[id].classList.toggle('vis',!!seen[id]&&id!==c);nodeEl[id].classList.toggle('cur',id===c);}
+    for(id in T){if(T[id].k!=='dia')continue;['y','n'].forEach(function(a){var l=lblEl[id+a];l.classList.toggle('cur',id===c);l.classList.toggle('pick',id!==c&&chosen[id]===a);});}
+    var n=T[c],cyc=S.stack.filter(function(x){return x==='treat';}).length;
+    $('#now').innerHTML='';
+    var h=n.hot?hotHint(n.hot):'',he=$('#hint');he.textContent=h;he.hidden=!h;
+    $('#back').disabled=S.stack.length<2;
+    applyBlock();
+  }
+  $('#back').addEventListener('click',function(){if(S.stack.length>1){S.stack.pop();save();draw();}});
+  $('#restart').addEventListener('click',function(){S.stack=['start'];save();draw();});
+  $('#reset').addEventListener('click',function(){var b=$('#reset');
+    var keep=S.f.custom;S=JSON.parse(JSON.stringify(D));if(keep)S.f.custom=keep;save();
+    $$('[data-k]').forEach(function(e){e.value='';});
+    ['bnew'].forEach(function(id){$('#'+id).value='';});$('#addRow').hidden=true;$('#wsel').value='';
+    buildBrand(true);draw();refresh();page(1);drawII();window.scrollTo(0,0);
+    b.textContent='Cleared';setTimeout(function(){b.textContent='New flight';},1500);});
+
+  $$('[data-k]').forEach(function(e){e.value=S.f[e.dataset.k]||'';
+    e.addEventListener('input',function(){var v=e.value;
+      if(e.id==='start'){v=v.replace(/[^0-9:]/g,'');var d=v.replace(/:/g,'');if(d.length>=3)v=d.slice(0,d.length-2)+':'+d.slice(-2);e.value=v;}
+      if(e.id==='hmin'||e.id==='hmax'){var dd=v.replace(/\D/g,'');v=dd.length>=3?dd.slice(0,-2)+':'+dd.slice(-2):dd;e.value=v;}
+      S.f[e.dataset.k]=v;save();refresh();});});
+  $$('[data-seg]').forEach(function(g){g.addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b)return;var k=g.dataset.seg;S.f[k]=S.f[k]===b.dataset.v?'':b.dataset.v;save();refresh();});});
+  $$('[data-chk]').forEach(function(b){b.addEventListener('click',function(){var k=b.dataset.chk;S.f[k]=S.f[k]?0:1;save();refresh();});});
+  $('#nowBtn').addEventListener('click',function(){var m=Math.floor(utcSec()/60),i=$('#start');i.value=fmtT(m);S.f.start=i.value;save();refresh();});
+
+  var FL={"I": ["Generic", "SAE Type I Aluminum Aircraft", "SAE Type I Composite Aircraft"], "II": ["Generic", "ABAX Econowing AD-2", "Aviation Xi'an High Tech Cleanwing II", "Clariant Safewing MP II Flight", "Cryotech Polar Guard II", "Esspo Chemical D.O.O Nordwing PG2", "Kilfrost ABC-K Plus", "Kilfrost Ice Clear II", "LNT Solution P250", "MKS Devo Chemicals Coreicephob", "Newave Aerochemical FCY-2", "Romchim ADD-Protect"], "III": ["Generic", "AllClear Aeroclear Max Unheated"], "IV": ["Generic", "SAE Type IV Fluids 1", "ABAX Econowing AD-49", "AFLRUS LLC Green Flo Type 4", "Alab International Proflight PG4", "AllClear Clear IV Flight", "AllClear Clearwing EG", "ASGlobal 4Flite PG", "Aviafluid Aviaflight PG", "Chemco ChemR Nordik IV", "Chongqing Joba Chemical Co Ltd FW-IV", "Clariant Safewing MP IV Launch", "Clariant Safewing MP IV Launch Plus", "Cryotech Polar Guard Xtend", "Dow Inc UCAR Endurance EG106 ADF/AAF", "Dow Inc UCAR FlightGuard AD-49", "Esspo Chemicals D.O.O Nordwing PG4", "Inland Technologies Eco-Shield", "JSC RCP Nordix Defrost Eco 4", "JSP RCP Nordix Defrost 4", "Kilfrost ABC-S Plus", "LNT Solution P450", "Max Tech LLC MTL 4-EG", "Max Tech LLC MTL 4-PG", "MKS Devo Chemical Coreicephob Type IV PG", "Newave Aerochemical FCY 9311", "Newave Aerochemical FCY-EGIV", "Newave Aerochemical FCY EGIV Plus", "Shaanxi Cleanway Cleansurface IV", "Xinjiang Zhongtian Liyang Aviation Clearice IV"]};
+  if(!S.f.custom)S.f.custom={I:[],II:[],III:[],IV:[]};
+  var bKey='';
+  function buildBrand(force){
+    var t=S.f.ftype,sel=$('#bsel'),key=t+'|'+(t?S.f.custom[t].length:0)+'|'+(S.f.bsel||'');
+    if(!force&&key===bKey)return;bKey=key;
+    if(!t){sel.innerHTML='<option value="">Select fluid type first</option>';sel.disabled=true;sel.value='';return;}
+    sel.disabled=false;
+    var all=FL[t].concat(S.f.custom[t]);
+    sel.innerHTML='<option value="">Type '+t+' brand...</option>'+all.map(function(b){return '<option>'+esc(b)+'</option>';}).join('')+'<option value="__o">Other (add to list)...</option>';
+    sel.value=all.indexOf(S.f.bsel)>=0?S.f.bsel:'';
+  }
+  function syncBrand(){var t=S.f.ftype,b=S.f.bsel;S.f.brand=t?('Type '+t+(b?' - '+b:'')):'';var i=$('#brand');if(i)i.value=S.f.brand;}
+  $('#bsel').addEventListener('change',function(){var v=this.value;
+    if(v==='__o'){$('#addRow').hidden=false;this.value=S.f.bsel||'';$('#bnew').focus();return;}
+    S.f.bsel=v;syncBrand();save();refresh();});
+  function addBrand(){var v=$('#bnew').value.trim(),t=S.f.ftype;if(!v||!t)return;
+    if(S.f.custom[t].indexOf(v)<0&&FL[t].indexOf(v)<0)S.f.custom[t].push(v);
+    S.f.bsel=v;$('#bnew').value='';$('#addRow').hidden=true;syncBrand();save();buildBrand(true);refresh();}
+  $('#badd').addEventListener('click',addBrand);
+  $('#bnew').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();addBrand();}});
+  $$('[data-seg="ftype"]').forEach(function(g){g.addEventListener('click',function(){S.f.bsel='';syncBrand();save();refresh();});});
+
+  var WX=["Freezing Fog, Freezing Mist, or Ice Crystals", "Snow Mixed with Freezing Fog", "Very Light Snow, Snow Grains or Snow Pellets", "Light Snow, Snow Grains or Snow Pellets", "Moderate Snow, Snow Grains, or Snow Pellets", "Freezing Drizzle", "Moderate Snow Mixed with Rain", "Rain on a Cold Soaked Wing"];
+  $('#wsel').innerHTML='<option value="">Select weather...</option>'+WX.map(function(w){return '<option>'+w+'</option>';}).join('');
+  $('#wsel').addEventListener('change',function(){S.f.wx=this.value;save();refresh();});
+  var WXC={'Very Light Snow, Snow Grains or Snow Pellets':['#0F2A17','#39FF6A'],'Light Snow, Snow Grains or Snow Pellets':['#3D3300','#FFD400'],'Moderate Snow, Snow Grains, or Snow Pellets':['#3D2E00','#FFB000'],'Moderate Snow Mixed with Rain':['#3D2E00','#FFB000']};
+  var FTC={I:['#3D1F00','#FF8C00'],II:['#2A2A2A','#E3E8ED'],III:['#3D3300','#FFD400'],IV:['#0F2A17','#39FF6A']};
+  function ring(el,c){if(c){el.style.background='';el.style.color='#111';el.style.border='2.5px solid '+c[1];el.style.borderRadius='8px';}else{el.style.border='';el.style.borderRadius='';el.style.color='';el.style.background='';}}
+  function tint(el,c){if(c){el.style.background=c[1];el.style.color='#111';el.style.borderBottomColor=c[1];el.style.borderBottomStyle='solid';el.style.borderRadius='6px';}else{el.style.background='';el.style.color='';el.style.borderBottomColor='';el.style.borderBottomStyle='';el.style.borderRadius='';}}
+  function paint(){
+    if(WX.indexOf(S.f.wx)<0&&S.f.wx){S.f.wx='';save();}
+    if($('#wsel').value!==(S.f.wx||''))$('#wsel').value=S.f.wx||'';
+    tint($('#wsel'),WXC[S.f.wx]);
+    var c=FTC[S.f.ftype];ring($('#bsel'),null);ring($('#csel'),null);
+  }
+  $('#lsel').addEventListener('change',function(){S.f.locsel=this.value;save();});
+  var CONC=['100/0','75/25','50/50'];
+  function buildConc(){var sel=$('#csel'),c=S.f.conc||'',t=S.f.ftype;
+    var key=t?'ok':'none';
+    if(sel.dataset.b!==key){sel.dataset.b=key;
+      if(key==='ok')sel.innerHTML='<option value="">Conc.</option>'+CONC.map(function(x){return '<option>'+x+'</option>';}).join('');
+      else sel.innerHTML='<option value="">'+(key==='na'?'N/A':'Conc.')+'</option>';
+      sel.disabled=key!=='ok';}
+    if(key!=='ok'&&S.f.conc){S.f.conc='';save();c='';}
+    if(sel.value!==c)sel.value=c;
+    var inp=$('#conc');inp.hidden=true;inp.value=c;}
+  $('#csel').addEventListener('change',function(){S.f.conc=this.value;save();refresh();});
+
+  function pill(label,k){var e=expiry(k);if(e==null)return '';var l=left(e),c=l<0?'bad':l<300?'warn':'ok';var m=Math.floor(Math.abs(l)/60);return '<span class="pill '+c+'">'+label+' '+fmtT(e)+'Z &middot; '+(l<0?'-':'')+m+'m</span>';}
+  function refresh(){
+    $$('[data-seg]').forEach(function(g){var v=S.f[g.dataset.seg];$$('button',g).forEach(function(b){b.setAttribute('aria-pressed',b.dataset.v===v?'true':'false');});});
+    $$('[data-chk]').forEach(function(b){b.setAttribute('aria-pressed',S.f[b.dataset.chk]?'true':'false');});
+    buildBrand();buildConc();paint();
+    if($('#lsel').value!==(S.f.locsel||''))$('#lsel').value=S.f.locsel||'';
+    var loc=!!S.f.local;$('#hotCard').classList.toggle('dim',loc);
+    var mi=expiry('min'),ma=expiry('max');if(window.__slotSync)window.__slotSync(mi==null?'':fmtT(mi),ma==null?'':fmtT(ma));
+    $('#minExp').value=mi==null?'':fmtT(mi);$('#maxExp').value=ma==null?'':fmtT(ma);
+    $('#minLeft').textContent=mi==null?'':fmtLeft(left(mi));$('#maxLeft').textContent=ma==null?'':fmtLeft(left(ma));
+    $('#hotbar').innerHTML=loc?'<span class="pill warn">Local area de-icing: HOT does not apply</span>':pill('Min','min')+pill('Max','max');
+    var n=T[cur()];if(n.hot){var h=hotHint(n.hot),he=$('#hint');he.textContent=h;he.hidden=!h;}
+    applyBlock();
+  }
+  function tick(){var s=utcSec();$('#clk').textContent=pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60);}
+  setInterval(function(){tick();refresh();},1000);tick();draw();refresh();page(S.pg===2?2:S.pg===3?3:1);
+})();
+
+(function(){
+var G=function(id){return document.getElementById('sl_'+id);};
+function parseHM(val){if(!val)return null;var p=val.split(':').map(Number);if(isNaN(p[0])||isNaN(p[1])||p[0]>23||p[1]>59)return null;return p[0]*60+p[1];}
+function fmtHM(t){var m=((t%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
+function nowUTCMinutes(){var d=new Date();return d.getUTCHours()*60+d.getUTCMinutes()+d.getUTCSeconds()/60;}
+function nearestAbsolute(clockMin,nowAbs){var day=Math.floor(nowAbs/1440),best=null,bd=Infinity;for(var o=-1;o<=1;o++){var a=(day+o)*1440+clockMin,df=Math.abs(a-nowAbs);if(df<bd){bd=df;best=a;}}return best;}
+var eobtAbs=null,tsatAbs=null,ctotAbs=null,deiceAbs=null,minHotAbs=null,maxHotAbs=null;
+function recompute(){
+  var nowAbs=nowUTCMinutes();
+  function ab(id){var c=parseHM(G(id).value);return c===null?null:nearestAbsolute(c,nowAbs);}
+  eobtAbs=ab('eobtInput');tsatAbs=ab('tsatInput');ctotAbs=ab('ctotInput');deiceAbs=ab('deiceInput');minHotAbs=ab('minHotInput');maxHotAbs=ab('maxHotInput');
+  renderStatus(nowAbs);renderTimeline(nowAbs);
+}
+function fmtCountdown(d){var s=d<0?'-':'',a=Math.abs(d),h=Math.floor(a/60),m=Math.floor(a%60),sec=Math.floor((a*60)%60);
+  if(h>0)return s+h+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');return s+m+':'+String(sec).padStart(2,'0');}
+function setCard(card,cls,st,cd){card.className='status-card '+cls;card.querySelector('.sc-state').textContent=st;card.querySelector('.sc-countdown').textContent=cd;}
+function renderStatus(nowAbs){
+  var tc=G('tsatCard'),cc=G('ctotCard'),tl=G('tsatCardLabel'),open,close;
+  if(tsatAbs!==null){tl.textContent='TSAT Window';open=tsatAbs-5;close=tsatAbs+5;
+    if(nowAbs<open)setCard(tc,'state-wait','Awaiting TSAT window',fmtCountdown(open-nowAbs));
+    else if(nowAbs<=close)setCard(tc,'state-open','WINDOW OPEN — push back',fmtCountdown(close-nowAbs)+' left');
+    else setCard(tc,'state-warn','TSAT window closed','+'+fmtCountdown(nowAbs-close));
+  }else if(eobtAbs!==null){tl.textContent='EOBT Window';open=eobtAbs-5;close=eobtAbs+10;
+    if(nowAbs<open)setCard(tc,'state-wait','Awaiting EOBT window',fmtCountdown(open-nowAbs));
+    else if(nowAbs<=close)setCard(tc,'state-open','WINDOW OPEN — push back',fmtCountdown(close-nowAbs)+' left');
+    else setCard(tc,'state-warn','EOBT window closed','+'+fmtCountdown(nowAbs-close));
+  }else{tl.textContent='TSAT Window';setCard(tc,'state-empty','Enter TSAT','—');}
+  if(ctotAbs===null)setCard(cc,'state-empty','Enter CTOT','—');
+  else{open=ctotAbs-5;close=ctotAbs+10;
+    if(nowAbs<open)setCard(cc,'state-wait','Awaiting CTOT window',fmtCountdown(open-nowAbs));
+    else if(nowAbs<=close)setCard(cc,'state-open','WINDOW OPEN — be airborne',fmtCountdown(close-nowAbs)+' left');
+    else setCard(cc,'state-missed','SLOT MISSED','+'+fmtCountdown(nowAbs-close));}
+}
+function renderTimeline(nowAbs){
+  var LOC=G('dxbToggle').checked;
+  function fmtL(m){return fmtHM(m+(LOC?240:0));}
+  G('tlZone').textContent=LOC?'Timeline in Dubai local time (UTC+4) — inputs and clock in UTC':'Timeline in UTC';
+  var tlEmpty=G('tlEmpty'),timeline=G('timeline'),legend=G('tlLegend');
+  if(eobtAbs===null&&tsatAbs===null&&ctotAbs===null&&deiceAbs===null&&minHotAbs===null&&maxHotAbs===null){
+    tlEmpty.style.display='block';timeline.style.display='none';legend.style.display='none';G('tlTicks').innerHTML='';return;}
+  tlEmpty.style.display='none';timeline.style.display='block';legend.style.display='flex';
+  var showTsat=(eobtAbs===null&&tsatAbs!==null);
+  G('tsatLegendItem').style.display=showTsat?'inline-flex':'none';
+  var points=[nowAbs];
+  if(eobtAbs!==null)points.push(eobtAbs-5,eobtAbs+10);
+  if(ctotAbs!==null)points.push(ctotAbs-5,ctotAbs+10);
+  if(showTsat)points.push(tsatAbs-5,tsatAbs+5);
+  if(deiceAbs!==null)points.push(deiceAbs,deiceAbs+15);
+  var dxbOn=G('dxbToggle').checked&&eobtAbs!==null;
+  if(dxbOn)points.push(eobtAbs-83-Math.max(8,(Math.max.apply(null,points)-eobtAbs+83)*0.12),eobtAbs-40);
+  if(minHotAbs!==null)points.push(minHotAbs);
+  if(maxHotAbs!==null)points.push(maxHotAbs);
+  var min=Math.min.apply(null,points)-8,max=Math.max.apply(null,points)+8;
+  if(max-min<40){var mid=(max+min)/2;min=mid-20;max=mid+20;}
+  var span=max-min;
+  function xPct(a){return((a-min)/span)*100;}
+  function band(bid,cid,lid,a0,a1,lt,lr,center){
+    var b=G(bid),c=cid?G(cid):null,l=G(lid);
+    if(a0===null){b.style.display='none';if(c)c.style.display='none';l.style.display='none';return;}
+    var x0=xPct(a0),x1=xPct(a1),xc=center===undefined?xPct((a0+a1)/2):xPct(center);
+    b.style.left=x0+'%';b.style.width=(x1-x0)+'%';b.style.display='block';
+    if(c){c.style.left=xc+'%';c.style.display='block';}
+    l.style.left=xc+'%';l.style.display='block';
+    if(lt)G(lt).textContent=fmtL(center);
+    if(lr)G(lr).textContent=fmtL(a0)+'–'+fmtL(a1);
+  }
+  band('eobtBand','eobtCenter','eobtLabel',eobtAbs===null?null:eobtAbs-5,eobtAbs===null?null:eobtAbs+10,'eobtLabelTime','eobtLabelRange',eobtAbs);
+  band('ctotBand','ctotCenter','ctotLabel',ctotAbs===null?null:ctotAbs-5,ctotAbs===null?null:ctotAbs+10,'ctotLabelTime','ctotLabelRange',ctotAbs);
+  band('tsatBand','tsatCenter','tsatLabel',showTsat?tsatAbs-5:null,showTsat?tsatAbs+5:null,'tsatLabelTime','tsatLabelRange',tsatAbs);
+  G('deiceLegendItem').style.display=deiceAbs!==null?'inline-flex':'none';
+  band('deiceBand',null,'deiceLabel',deiceAbs,deiceAbs===null?null:deiceAbs+15,null,'deiceLabelRange',deiceAbs===null?undefined:deiceAbs+7.5);
+  if(deiceAbs!==null)G('deiceLabelRange').textContent=fmtL(deiceAbs)+'–'+fmtL(deiceAbs+15);
+  function tri(tid,lid,lt,leg,a){
+    G(leg).style.display=a!==null?'inline-flex':'none';
+    var t=G(tid),l=G(lid);
+    if(a===null){t.style.display='none';l.style.display='none';return;}
+    var x=xPct(a);t.style.left=x+'%';t.style.display='block';l.style.left=x+'%';l.style.display='block';G(lt).textContent=fmtL(a);
+  }
+  tri('minHotTriangle','minHotLabel','minHotLabelTime','minHotLegendItem',minHotAbs);
+  tri('maxHotTriangle','maxHotLabel','maxHotLabelTime','maxHotLegendItem',maxHotAbs);
+  G('timeline').style.height=dxbOn?'276px':'240px';
+  G('dxbLegendItem').style.display=dxbOn?'inline-flex':'none';
+  ['dxbBrfDot','dxbZfwDot','dxbBrfLabel','dxbZfwLabel'].forEach(function(id){G(id).style.display=dxbOn?'block':'none';});
+  if(dxbOn){var tb=eobtAbs-83,tz=eobtAbs-40;
+    G('dxbBrfDot').style.left=xPct(tb)+'%';G('dxbZfwDot').style.left=xPct(tz)+'%';
+    G('dxbBrfLabel').style.left=xPct(tb)+'%';G('dxbZfwLabel').style.left=xPct(tz)+'%';
+    G('dxbBrfTime').textContent=fmtL(tb);G('dxbZfwTime').textContent=fmtL(tz);}
+  var nl=G('nowLine'),nb=G('nowLabel'),xn=xPct(nowAbs);
+  nl.style.height=dxbOn?'250px':'210px';
+  if(xn>=-2&&xn<=102){nl.style.left=xn+'%';nl.style.display='block';nb.style.left=Math.max(4,Math.min(96,xn))+'%';nb.style.display='block';}
+  else{nl.style.display='none';nb.style.display='none';}
+  var ti=span<=60?10:span<=120?15:span<=240?30:span<=480?60:120,st=Math.ceil(min/ti)*ti,h='';
+  for(var t=st;t<=max;t+=ti){var x=xPct(t);if(x<-2||x>102)continue;h+='<div class="tl-tick" style="left:'+x+'%;">'+fmtL(t)+'</div>';}
+  G('tlTicks').innerHTML=h;
+}
+function updateClock(){
+  var d=new Date(),p=function(n){return String(n).padStart(2,'0');};
+  G('liveClock').innerHTML=p(d.getUTCHours())+':'+p(d.getUTCMinutes())+'<span class="secs">:'+p(d.getUTCSeconds())+'</span>';
+  var mo=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    G('clockDate').textContent=d.getUTCDate()+' '+mo[d.getUTCMonth()]+' '+d.getUTCFullYear();
+  recompute();
+}
+['eobtInput','tsatInput','ctotInput','deiceInput','minHotInput','maxHotInput'].forEach(function(id){var e=G(id);
+  e.addEventListener('input',function(){var v=e.value.replace(/[^0-9:]/g,''),d=v.replace(/:/g,'').slice(0,4);if(d.length>=3)v=d.slice(0,d.length-2)+':'+d.slice(-2);else v=d;e.value=v;recompute();});
+  e.addEventListener('change',recompute);});
+G('clearBtn').addEventListener('click',function(){['eobtInput','tsatInput','ctotInput','deiceInput','minHotInput','maxHotInput'].forEach(function(id){G(id).value='';});recompute();});
+var syncLast={min:null,max:null};
+window.__slotSync=function(mn,mx){
+  var ch=false;
+  [['min',mn,'minHotInput'],['max',mx,'maxHotInput']].forEach(function(a){
+    if(syncLast[a[0]]!==a[1]){syncLast[a[0]]=a[1];G(a[2]).value=a[1];ch=true;}
+  });
+  if(ch)recompute();
+};
+updateClock();setInterval(updateClock,1000);
+})();
+
+</script>
+
+<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+</body></html>
