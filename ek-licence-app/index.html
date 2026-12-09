@@ -188,10 +188,9 @@
       const td = document.createElement("td");
       const el = document.createElement(k === "no" ? "textarea" : "input");
       if (k === "no") el.rows = 2; else el.type = "text";
-      el.autocomplete = "off"; el.spellcheck = false;
+      el.autocomplete = "off"; el.spellcheck = false; el.readOnly = true; el.setAttribute("inputmode", "none");
       el.setAttribute("aria-label", { rat: "Rating/endorsement", dt: "Date of test", val: "Valid until", no: "Examiner number" }[k] + `, line ${r + 1}`);
       if (r === 0) el.placeholder = { rat: "B777/IR/MPA", dt: "DD/MM/YY", val: "DD/MM/YY", no: "" }[k];
-      if (k === "dt") el.setAttribute("inputmode", "numeric");
       if (k === "rat") el.setAttribute("autocapitalize", "characters");
       el.value = store.get(`${r}-${k}`) || "";
       el.addEventListener("input", () => store.set(`${r}-${k}`, el.value));
@@ -218,7 +217,11 @@
       f.dt.value = today(); store.set(`${r}-dt`, f.dt.value);
       onDate();
     };
-    fields.forEach(x => x.addEventListener("focus", fillToday));
+    // Empty line: a tap just fills today's date, with no keyboard. A filled line still opens the keyboard to edit.
+    fields.forEach(x => {
+      x.addEventListener("pointerdown", e => { if (!fields.some(y => y.value.trim())) { e.preventDefault(); fillToday(); } });
+      x.addEventListener("focus", () => { if (!fields.some(y => y.value.trim())) { fillToday(); x.blur(); } });
+    });
     // Tapping the date selects it, so typing a different date replaces today's.
     f.dt.addEventListener("focus", () => setTimeout(() => f.dt.select(), 0));
 
