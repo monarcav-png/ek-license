@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Flight Tools">
+<meta name="theme-color" content="#0B1220">
+<title>Flight Tools</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root{
+    --bg:#0B1220; --panel:#121A2B; --panel-2:#16203A; --line:#253150;
+    --text:#E8ECF3; --text-dim:#8D9AB8;
+    --amber:#D9A441; --amber-dim:#4A3B1F;
+    --red:#C1494A; --red-dim:#3D2225;
+    --green:#4CAF6D; --green-dim:#1C3324;
+    --slate:#5C6B8A;
+    --radius:3px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{ max-width:520px; margin:0 auto; padding:calc(18px + env(safe-area-inset-top)) 16px 70px; }
+  .header h1{ font-size:19px; font-weight:600; margin:0 0 3px 0; }
+  .header p{ font-size:12.5px; color:var(--text-dim); margin:0 0 14px 0; }
+
+  .storage-banner{
+    padding:10px 14px; border-radius:var(--radius); font-size:12px; line-height:1.5;
+    margin-bottom:14px; border:1px solid;
+  }
+  .storage-banner.warn{ background:var(--red-dim); border-color:var(--red); color:#F3C6C6; }
+  .storage-banner.warn strong{ color:#fff; }
+  .storage-banner.ok{ background:var(--amber-dim); border-color:var(--amber); color:var(--amber); }
+
+  .disclaimer{
+    background:var(--panel-2); border:1px solid var(--line); border-left:3px solid var(--amber);
+    padding:10px 14px; border-radius:var(--radius); font-size:11.5px; color:var(--text-dim);
+    line-height:1.5; margin-bottom:16px;
+  }
+
+  .tabs{ display:flex; gap:6px; margin-bottom:18px; border-bottom:1px solid var(--line); }
+  .tab-btn{
+    flex:1; background:none; border:none; color:var(--text-dim);
+    padding:10px 4px; font-size:12px; font-weight:500; cursor:pointer;
+    border-bottom:2px solid transparent; font-family:inherit;
+  }
+  .tab-btn.active{ color:var(--amber); border-bottom-color:var(--amber); }
+
+  .panel{ display:none; }
+  .panel.active{ display:block; }
+
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-radius:6px;
+    padding:18px; margin-bottom:16px;
+  }
+  .card h2{ font-size:13px; font-weight:600; margin:0 0 12px 0; color:var(--text-dim); text-transform:uppercase; letter-spacing:.04em; }
+  .card .card-note{ font-size:11px; color:var(--text-dim); margin:0 0 14px 0; line-height:1.5; }
+  .card .card-note.flag{ color:var(--amber); }
+
+  .field-row{ display:flex; gap:10px; margin-bottom:10px; align-items:center; }
+  .field-row label{ flex:1; font-size:13px; color:var(--text-dim); }
+  .field-row input{
+    width:110px; background:var(--panel-2); border:1px solid var(--line); color:var(--text);
+    padding:9px 10px; border-radius:var(--radius); font-family:inherit; font-size:14px; text-align:right;
+  }
+  .field-row input:focus{ border-color:var(--amber); outline:none; }
+  .field-row .unit{ width:26px; font-size:11px; color:var(--text-dim); text-align:left; }
+
+  .field-row.emphasis label{ font-size:14px; color:var(--text); font-weight:600; }
+  .field-row.emphasis input{
+    border-color:var(--amber); color:var(--amber); font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+    font-size:17px; font-weight:700;
+  }
+  .field-row.emphasis input:focus{ outline:none; box-shadow:0 0 0 2px var(--amber-dim); }
+
+  .result{
+    display:flex; justify-content:space-between; align-items:baseline;
+    padding:11px 13px; background:var(--panel-2); border:1px solid var(--line);
+    border-radius:var(--radius); margin-top:8px; white-space:nowrap; gap:12px;
+  }
+  .result .r-label{ font-size:12.5px; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .result .r-value{
+    font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace; font-size:16px; font-weight:700; color:var(--amber);
+    min-width:70px; text-align:right; flex-shrink:0; white-space:nowrap;
+  }
+  .result.final{ border-color:var(--amber); background:var(--amber-dim); margin-top:14px; }
+  .result.final .r-value{ font-size:20px; min-width:90px; }
+  .result.final .r-label{ color:var(--amber); }
+  .result.green{ border-color:var(--green); background:var(--green-dim); }
+  .result.green .r-label{ color:var(--green); }
+  .result.green .r-value{ color:var(--green); }
+  .result.warn{ border-color:var(--red); background:var(--red-dim); }
+  .result.warn .r-label{ color:var(--red); }
+  .result.warn .r-value{ color:var(--red); }
+
+  .mlwt-select{ margin-bottom:12px; }
+  .mlwt-select > label{ font-size:13px; color:var(--text-dim); display:block; margin-bottom:8px; }
+  .mlwt-chips{ display:flex; flex-wrap:wrap; gap:8px; }
+  .mlwt-chip{
+    flex:1 1 calc(50% - 8px); min-width:90px; text-align:center;
+    background:var(--panel-2); border:1px solid var(--line); color:var(--text-dim);
+    padding:11px 8px; border-radius:var(--radius); font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+    font-size:14px; font-weight:600; cursor:pointer;
+  }
+  .mlwt-chip:hover{ border-color:var(--slate); color:var(--text); }
+  .mlwt-chip.active{ background:var(--amber-dim); border-color:var(--amber); color:var(--amber); }
+  .custom-mlwt{ display:none; }
+  .custom-mlwt.show{ display:flex; }
+
+  .mini-toggle{
+    display:flex; border:1px solid var(--line); border-radius:var(--radius);
+    overflow:hidden; flex-shrink:0;
+  }
+  .mini-toggle-btn{
+    padding:7px 10px; font-size:11px; font-weight:600; color:var(--text-dim);
+    background:var(--panel-2); cursor:pointer; white-space:nowrap;
+  }
+  .mini-toggle-btn:first-child{ border-right:1px solid var(--line); }
+  .mini-toggle-btn:hover{ color:var(--text); }
+  .mini-toggle-btn.active{ background:var(--amber-dim); color:var(--amber); }
+
+  .speed-row{
+    display:flex; justify-content:space-between; align-items:baseline;
+    padding:10px 13px; background:var(--panel-2); border:1px solid var(--line);
+    border-radius:var(--radius); margin-top:7px; white-space:nowrap; gap:12px;
+  }
+  .speed-row .s-label{ font-size:13px; color:var(--text-dim); }
+  .flaps-word{ color:var(--green); font-weight:700; }
+  .speed-row .s-value{
+    font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace; font-size:16px; font-weight:700; color:var(--text);
+    min-width:60px; text-align:right; flex-shrink:0; white-space:nowrap;
+  }
+  .speed-row.base{ border-color:var(--amber); background:var(--amber-dim); }
+  .speed-row.base .s-label{ color:var(--amber); }
+  .speed-row.base .s-value{ color:var(--amber); font-size:18px; }
+  .speed-row.na .s-value{ color:var(--text-dim); font-size:13px; }
+  .speed-row.flap-normal .s-label{ color:var(--green); }
+  .speed-row.flap-normal .flaps-word{ color:var(--green); }
+  .speed-row.flap-nonnormal{ border-color:var(--red); }
+  .speed-row.flap-nonnormal .s-label{ color:var(--red); }
+  .speed-row.flap-nonnormal .flaps-word{ color:var(--red); }
+  .speed-row.flap-nonnormal .s-value{ color:var(--red); }
+
+  .nominal-select{ margin:4px 0 12px 0; }
+  .nominal-label{ font-size:12px; color:var(--text-dim); display:block; margin-bottom:6px; }
+  .nominal-chips{ display:flex; gap:6px; }
+  .nominal-chip{
+    flex:1; text-align:center; background:var(--panel-2); border:1px solid var(--line); color:var(--text-dim);
+    padding:8px 6px; border-radius:var(--radius); font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+    font-size:13px; font-weight:600; cursor:pointer;
+  }
+  .nominal-chip:hover{ border-color:var(--slate); color:var(--text); }
+  .nominal-chip.active{ background:var(--amber-dim); border-color:var(--amber); color:var(--amber); }
+
+  .papi-row{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:9px 12px; background:var(--panel-2); border:1px solid var(--line);
+    border-radius:var(--radius); margin-top:6px; font-size:12.5px;
+  }
+  .papi-row .p-nominal{ color:var(--text-dim); }
+  .papi-row .p-delta{ font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace; font-weight:700; font-size:14px; }
+  .papi-row .p-delta.high{ color:var(--amber); }
+  .papi-row .p-delta.low{ color:var(--red); }
+  .papi-row .p-delta.ok{ color:var(--green); }
+
+  .papi-lights{ display:flex; justify-content:center; gap:14px; margin-top:8px; }
+  .papi-light{ display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .papi-light .bulb{ width:30px; height:30px; border-radius:50%; border:2px solid var(--line); }
+  .papi-light .bulb.white{ background:#F4F1E8; box-shadow:0 0 6px 1px rgba(244,241,232,0.5); border-color:#F4F1E8; }
+  .papi-light .bulb.red{ background:#E23B3B; box-shadow:0 0 6px 1px rgba(226,59,59,0.5); border-color:#E23B3B; }
+  .papi-light .bulb.off{ background:var(--panel-2); }
+  .papi-light .angle-label{ font-size:9px; color:var(--text-dim); }
+  .papi-status{ text-align:center; font-size:12.5px; font-weight:600; color:var(--text); margin-top:8px; }
+
+  .save-status{ font-size:10.5px; color:var(--text-dim); text-align:center; margin-top:16px; height:14px; }
+
+  /* ===== Slot Calculator (scoped variables + styles) ===== */
+  #panel-slot{
+    --bg:#050B14; --panel:#0A1420; --panel-2:#0F1E30;
+    --line:#1C3350; --line-bright:#2E5580;
+    --ice:#7FDFFF; --ice-dim:#0E2E3D;
+    --white:#EAF4FA;
+    --amber:#FFB000; --amber-dim:#3D2E00;
+    --red:#FF3B30; --red-dim:#3D0F0C;
+    --green:#39FF6A; --green-dim:#0F2A17;
+    --purple:#B388FF; --purple-dim:#241245;
+    --gold:#FFD54F;
+    --text-dim:#5F7B94;
+  }
+
+  
+  .sc-header{ text-align:center; margin-bottom:14px; }
+  .sc-header h1{ font-size:16px; font-weight:700; letter-spacing:0.04em; margin:0; color:var(--white); }
+  .sc-header p{ font-size:11px; color:var(--text-dim); margin:4px 0 0 0; }
+
+  .clock-panel{
+    background:var(--panel); border:1px solid var(--line-bright); border-radius:8px;
+    padding:16px; margin-bottom:14px; text-align:center;
+  }
+  .clock-label{ font-size:10px; letter-spacing:0.12em; color:var(--text-dim); text-transform:uppercase; margin-bottom:4px; }
+  .clock-value{
+    font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+    font-size:44px; font-weight:700; color:var(--ice); letter-spacing:0.03em;
+    font-variant-numeric:tabular-nums;
+  }
+  .clock-value .secs{ color:var(--text-dim); font-size:28px; }
+  .clock-sub{ font-size:10.5px; color:var(--text-dim); margin-top:4px; }
+
+  .section-title{
+    font-size:11px; font-weight:700; letter-spacing:0.08em; color:var(--ice);
+    text-transform:uppercase; margin:20px 0 8px 2px;
+  }
+  .section-title:first-of-type{ margin-top:0; }
+
+  .sc-box{
+    background:var(--panel); border:1px solid var(--line-bright); border-radius:6px;
+    padding:16px; margin-bottom:16px;
+  }
+
+  .input-row{ display:flex; gap:6px; margin-bottom:10px; }
+  .input-row:last-child{ margin-bottom:0; }
+  .input-group{ flex:1; min-width:0; }
+  .input-group label{
+    display:block; font-size:9.5px; letter-spacing:0.04em; color:var(--text-dim);
+    text-transform:uppercase; margin-bottom:5px;
+  }
+  .input-group input[type="time"]{
+    width:100%; max-width:100%; background:var(--panel-2); border:1px solid var(--line);
+    border-radius:var(--radius); padding:8px 2px; color:var(--white);
+    font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+    font-size:13px; font-weight:700; text-align:center;
+    -webkit-appearance:none; color-scheme:dark;
+  }
+  .input-group input[type="time"]:focus{ outline:none; border-color:var(--ice); }
+  .input-group input[type="time"]::-webkit-datetime-edit-ampm-field{
+    font-size:9px; padding:0 1px;
+  }
+  .input-group input[type="time"]::-webkit-datetime-edit-hour-field,
+  .input-group input[type="time"]::-webkit-datetime-edit-minute-field{
+    padding:0 1px;
+  }
+  .input-group input[type="time"]::-webkit-datetime-edit-text{
+    padding:0 1px;
+  }
+  .input-group.eobt input{ border-color:var(--line-bright); }
+  .input-group.tsat input{ border-color:#2E5580; }
+  .input-group.ctot input{ border-color:#2E5580; }
+  .input-group.deice input{ border-color:var(--purple); }
+  .profile-legend{ display:flex; gap:16px; justify-content:center; font-size:11px; color:var(--text-dim); margin-top:6px; }
+  .profile-legend .lg-line{ display:inline-block; width:22px; height:0; vertical-align:middle; margin-right:6px; }
+  .profile-legend .lg-line.actual{ border-top:2.5px solid var(--amber); }
+  .profile-legend .lg-line.nominal{ border-top:2px dashed var(--green); }
+  .input-group.minhot input{ border-color:var(--gold); }
+
+  /* Dubai toggle + lane */
+  .dxb-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; padding:9px 12px; border:1px solid var(--line); border-radius:var(--radius); background:var(--panel-2); }
+  .dxb-row .dxb-title{ font-size:12px; font-weight:700; letter-spacing:0.05em; color:#26C6DA; }
+  .dxb-row .dxb-sub{ font-size:10px; color:var(--text-dim); margin-top:2px; }
+  .dxb-switch{ position:relative; width:46px; height:26px; flex:0 0 auto; }
+  .dxb-switch input{ opacity:0; width:100%; height:100%; margin:0; position:absolute; inset:0; z-index:2; cursor:pointer; }
+  .dxb-switch .trk{ position:absolute; inset:0; background:var(--line); border-radius:13px; transition:background .15s; }
+  .dxb-switch .knb{ position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:left .15s; }
+  .dxb-switch input:checked ~ .trk{ background:#26C6DA; }
+  .dxb-switch input:checked ~ .knb{ left:23px; }
+  .tl-dxb-stem{ position:absolute; top:62px; width:0; border-left:2px dotted; transform:translateX(-1px); }
+  .tl-dxb-stem.brf{ border-color:#F48FB1; height:52px; }
+  .tl-dxb-stem.zfw{ border-color:#26C6DA; height:176px; }
+  .tl-dxb-dot{ position:absolute; top:54px; width:11px; height:11px; transform:translateX(-50%) rotate(45deg); }
+  .tl-dxb-dot.brf{ background:#F48FB1; top:150px; }
+  .tl-dxb-dot.zfw{ background:#26C6DA; top:212px; }
+  .tl-marklabel.dxb-lbl.brf{ color:#F48FB1; top:166px; }
+  .tl-marklabel.dxb-lbl.zfw{ color:#26C6DA; top:228px; }
+  .input-group.maxhot input{ border-color:var(--red); }
+
+  .clear-btn{
+    display:block; margin:12px auto 0; background:none; border:1px solid var(--line);
+    color:var(--text-dim); font-size:11px; padding:7px 16px; border-radius:var(--radius);
+    letter-spacing:0.05em;
+  }
+  .clear-btn:active{ background:var(--panel-2); }
+
+  /* Status cards */
+  .status-grid{ display:flex; gap:10px; margin-bottom:16px; }
+  .status-card{
+    flex:1; border-radius:6px; padding:12px 10px; border:1px solid var(--line-bright);
+    background:var(--panel);
+  }
+  .status-card .sc-label{ font-size:10px; letter-spacing:0.08em; color:var(--text-dim); text-transform:uppercase; margin-bottom:6px; }
+  .status-card .sc-state{ font-size:13px; font-weight:700; line-height:1.35; margin-bottom:4px; }
+  .status-card .sc-countdown{
+    font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace; font-size:20px; font-weight:700;
+    font-variant-numeric:tabular-nums;
+  }
+  .status-card.state-wait{ border-color:var(--line-bright); }
+  .status-card.state-wait .sc-state{ color:var(--text-dim); }
+  .status-card.state-wait .sc-countdown{ color:var(--white); }
+  .status-card.state-open{ border-color:var(--green); background:var(--green-dim); }
+  .status-card.state-open .sc-state{ color:var(--green); }
+  .status-card.state-open .sc-countdown{ color:var(--green); }
+  .status-card.state-warn{ border-color:var(--amber); background:var(--amber-dim); }
+  .status-card.state-warn .sc-state{ color:var(--amber); }
+  .status-card.state-warn .sc-countdown{ color:var(--amber); }
+  .status-card.state-missed{ border-color:var(--red); background:var(--red-dim); }
+  .status-card.state-missed .sc-state{ color:#FFB3AE; }
+  .status-card.state-missed .sc-countdown{ color:#FFB3AE; }
+  .status-card.state-empty{ opacity:0.4; }
+  .status-card.state-empty .sc-state{ color:var(--text-dim); }
+  .status-card.state-empty .sc-countdown{ color:var(--text-dim); }
+
+  /* Timeline */
+  .timeline-wrap{
+    background:var(--panel); border:1px solid var(--line-bright); border-radius:8px;
+    padding:16px 14px 12px; margin-bottom:16px; overflow:hidden;
+  }
+  .timeline-empty{ text-align:center; color:var(--text-dim); font-size:12px; padding:30px 10px; }
+  .timeline{ position:relative; height:240px; margin:0 4px; }
+  .tl-axis{
+    position:absolute; left:0; right:0; top:60px; height:2px; background:var(--line-bright);
+  }
+  .tl-band{
+    position:absolute; top:44px; height:28px; border-radius:3px; opacity:0.28;
+  }
+  .tl-band.tsat{ background:var(--ice); top:44px; height:28px; opacity:0.28; }
+  .tl-band.ctot{ background:var(--green); }
+  .tl-band.eobt{ background:var(--amber); }
+  .tl-band.deice{ background:var(--purple); top:44px; height:28px; opacity:0.28; }
+  .tl-center{
+    position:absolute; top:38px; width:2px; height:44px;
+  }
+  .tl-center.tsat{ background:var(--ice); top:38px; height:44px; }
+  .tl-center.ctot{ background:var(--green); }
+  .tl-center.eobt{ width:0; border-left:3px dashed var(--amber); height:52px; top:34px; }
+  .tl-marklabel{
+    position:absolute; top:0; transform:translateX(-50%); text-align:center;
+    font-size:9.5px; letter-spacing:0.04em; white-space:nowrap;
+  }
+  .tl-marklabel .name{ font-weight:700; text-transform:uppercase; }
+  .tl-marklabel .time{ font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace; font-size:10.5px; }
+  .tl-marklabel .range{ font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace; font-size:8.5px; color:var(--text-dim); margin-top:1px; }
+  .tl-marklabel.eobt-lbl{ color:var(--amber); top:96px; }
+  .tl-marklabel.tsat-lbl{ color:var(--ice); top:96px; }
+  .tl-marklabel.ctot-lbl{ color:var(--green); }
+  .tl-marklabel.deice-lbl{ color:var(--purple); top:162px; }
+
+  /* Point-in-time triangle markers (Min/Max HOT Expire) */
+  .tl-triangle{
+    position:absolute; width:0; height:0;
+    border-left:7px solid transparent; border-right:7px solid transparent;
+    transform:translateX(-50%);
+  }
+  .tl-triangle.minhot{ top:190px; border-bottom:10px solid var(--gold); }
+  .tl-triangle.maxhot{ top:60px; border-bottom:10px solid var(--red); }
+  .tl-marklabel.minhot-lbl{ color:var(--gold); top:202px; }
+  .tl-marklabel.maxhot-lbl{ color:var(--red); top:74px; }
+
+  .tl-now-line{
+    position:absolute; top:20px; width:2px; height:210px; background:#fff;
+    box-shadow:0 0 6px rgba(255,255,255,0.7);
+  }
+  .tl-now-label{
+    position:absolute; top:2px; transform:translateX(-50%);
+    background:#fff; color:#050B14; font-size:9.5px; font-weight:700;
+    padding:1px 5px; border-radius:2px; white-space:nowrap;
+    font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  }
+  .tl-ticks{ position:relative; height:16px; margin-top:6px; }
+  .tl-tick{
+    position:absolute; top:0; transform:translateX(-50%);
+    font-size:9px; color:var(--text-dim); font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  }
+
+  .legend{ display:flex; gap:14px; flex-wrap:wrap; font-size:10.5px; color:var(--text-dim); padding:2px 2px 0; }
+  .legend span{ display:inline-flex; align-items:center; gap:5px; }
+  .legend .dot{ width:9px; height:9px; border-radius:2px; display:inline-block; }
+
+  .tolerance-note{
+    font-size:10.5px; color:var(--text-dim); line-height:1.6; padding:0 2px;
+  }
+  .tolerance-note strong{ color:var(--white); }
+
+  .footer-note{
+    text-align:center; font-size:10px; color:var(--text-dim); margin-top:20px; line-height:1.6;
+  }
+
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>Flight Tools</h1>
+    <p>Maneuvering speeds · fuel-jettison planner · uplift verification</p>
+  </div>
+
+  <div id="storageBanner" class="storage-banner" style="display:none;"></div>
+
+  <div class="disclaimer">
+    Planning aid only — not a certified dispatch tool. Cross-check every result against your OFP, FCOM/QRH, and company procedures before using operationally.
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="maneuver">Maneuver Speeds</button>
+    <button class="tab-btn" data-tab="jettison">Fuel Jettison</button>
+    <button class="tab-btn" data-tab="uplift">Uplift Verification</button>
+    <button class="tab-btn" data-tab="vnav">VNAV PAPI</button>
+    <button class="tab-btn" data-tab="slot">Slot Calc</button>
+  </div>
+
+  <!-- ============ MANEUVERING SPEEDS ============ -->
+  <div class="panel active" id="panel-maneuver">
+    <div class="card">
+      <div class="field-row emphasis">
+        <label>FLAPS 30 (reference)</label>
+        <input type="number" id="ref30" step="1" inputmode="numeric">
+        <span class="unit">kt</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Normal</h2>
+      <div class="speed-row flap-normal"><span class="s-label"><span class="flaps-word">FLAPS</span> UP</span><span class="s-value" id="s-up">—</span></div>
+      <div class="speed-row flap-normal"><span class="s-label"><span class="flaps-word">FLAPS</span> 1</span><span class="s-value" id="s-1">—</span></div>
+      <div class="speed-row flap-normal"><span class="s-label"><span class="flaps-word">FLAPS</span> 5</span><span class="s-value" id="s-5">—</span></div>
+      <div class="speed-row flap-normal"><span class="s-label"><span class="flaps-word">FLAPS</span> 15</span><span class="s-value" id="s-15">—</span></div>
+      <div class="speed-row flap-normal"><span class="s-label"><span class="flaps-word">FLAPS</span> 20</span><span class="s-value" id="s-20">—</span></div>
+      <div class="speed-row na flap-normal"><span class="s-label"><span class="flaps-word">FLAPS</span> 25</span><span class="s-value">N/A</span></div>
+      <div class="speed-row base flap-normal"><span class="s-label"><span class="flaps-word">FLAPS</span> 30</span><span class="s-value" id="s-30">—</span></div>
+      <div class="speed-row"><span class="s-label">HOLDING</span><span class="s-value" id="s-hold">—</span></div>
+      <div class="speed-row"><span class="s-label">BEST RATE</span><span class="s-value" id="s-best">—</span></div>
+    </div>
+
+    <div class="card">
+      <h2>Non-Normal</h2>
+      <div class="speed-row flap-nonnormal"><span class="s-label"><span class="flaps-word">FLAPS</span> 30+40</span><span class="s-value" id="s-3040">—</span></div>
+      <div class="speed-row flap-nonnormal"><span class="s-label"><span class="flaps-word">FLAPS</span> 30+30</span><span class="s-value" id="s-3030">—</span></div>
+      <div class="speed-row flap-nonnormal"><span class="s-label"><span class="flaps-word">FLAPS</span> 30+20</span><span class="s-value" id="s-3020">—</span></div>
+    </div>
+  </div>
+
+  <!-- ============ FUEL JETTISON ============ -->
+  <div class="panel" id="panel-jettison">
+    <div class="card">
+      <h2>Fuel-Jettison Planner</h2>
+      <p class="card-note">All figures in tonnes.</p>
+
+      <div class="field-row">
+        <label>ZFW</label>
+        <input type="text" id="zfw" inputmode="numeric" autocomplete="off">
+        <span class="unit">t</span>
+      </div>
+
+      <div class="mlwt-select">
+        <label>MLWT</label>
+        <div class="mlwt-chips" id="mlwtChips">
+          <div class="mlwt-chip" data-value="264.4">264.4 t</div>
+          <div class="mlwt-chip" data-value="260.8">260.8 t</div>
+          <div class="mlwt-chip" data-value="251.2">251.2 t</div>
+          <div class="mlwt-chip" data-value="223.1">223.1 t</div>
+          <div class="mlwt-chip" data-value="custom">Custom…</div>
+        </div>
+      </div>
+      <div class="field-row custom-mlwt" id="customMlwtRow">
+        <label>Custom MLWT</label>
+        <input type="number" id="mlwtCustom" step="0.1" inputmode="decimal">
+        <span class="unit">t</span>
+      </div>
+
+      <div class="result">
+        <span class="r-label">ML Fuel (MLWT − ZFW)</span>
+        <span class="r-value" id="mlFuel">—</span>
+      </div>
+
+      <div class="field-row" style="margin-top:14px;">
+        <div class="mini-toggle" id="fuelModeChips">
+          <div class="mini-toggle-btn" data-value="trip">Trip</div>
+          <div class="mini-toggle-btn" data-value="ldn">Ldn</div>
+        </div>
+        <input type="text" id="tripLdnFuel" inputmode="numeric" autocomplete="off">
+        <span class="unit">t</span>
+      </div>
+
+      <div class="result green">
+        <span class="r-label" id="ldnWtLabel">Landing WT (Current − Trip Fuel)</span>
+        <span class="r-value" id="ldnWt">—</span>
+      </div>
+
+      <div class="result final" id="fuelToRemainRow">
+        <span class="r-label">Fuel to Remain</span>
+        <span class="r-value" id="fuelToRemain">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ UPLIFT VERIFICATION ============ -->
+  <div class="panel" id="panel-uplift">
+    <div class="card">
+      <h2>Fuel Uplift Verification</h2>
+      <p class="card-note">All fuel figures in kg unless noted.</p>
+      <div id="uplift-fields"></div>
+    </div>
+  </div>
+
+  <!-- ============ VNAV / PAPI ============ -->
+  <div class="panel" id="panel-vnav">
+    <div class="card">
+      <h2>Inputs</h2>
+      <div class="field-row">
+        <label>Temp</label>
+        <input type="number" id="vTemp" step="1" inputmode="numeric">
+        <span class="unit">°C</span>
+      </div>
+      <div class="field-row">
+        <label>ELEV</label>
+        <input type="number" id="vElev" step="1" inputmode="numeric">
+        <span class="unit">ft</span>
+      </div>
+      <div class="field-row">
+        <label>FAF altitude</label>
+        <input type="number" id="vFaf" step="1" inputmode="numeric">
+        <span class="unit">ft</span>
+      </div>
+      <div class="field-row">
+        <label>Dist (FAF–THR)</label>
+        <input type="text" id="vDist" inputmode="numeric" autocomplete="off">
+        <span class="unit">NM</span>
+      </div>
+      <div class="field-row">
+        <label>SPD (GS)</label>
+        <input type="number" id="vSpd" step="1" inputmode="numeric">
+        <span class="unit">kt</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Geometry</h2>
+      <div class="result"><span class="r-label">ISA DEV</span><span class="r-value" id="isaDev">—</span></div>
+      <div class="result"><span class="r-label">Path correction (±)</span><span class="r-value" id="pathCorr">—</span></div>
+      <div class="result"><span class="r-label">True ALT</span><span class="r-value" id="trueAlt">—</span></div>
+      <div class="result"><span class="r-label">True ILS</span><span class="r-value" id="trueIls">—</span></div>
+      <div class="result"><span class="r-label">Gradient</span><span class="r-value" id="ftPerNm">—</span></div>
+      <div class="result"><span class="r-label">ROD (RNAV)</span><span class="r-value" id="rodRnav">—</span></div>
+    </div>
+
+    <div class="card">
+      <div class="result final"><span class="r-label">Flight Path Angle</span><span class="r-value" id="fpa">—</span></div>
+
+      <div class="papi-block">
+        <div class="nominal-select">
+          <span class="nominal-label">Nominal PAPI</span>
+          <div class="nominal-chips" id="nominalChips">
+            <div class="nominal-chip" data-value="3.0">3.0°</div>
+            <div class="nominal-chip" data-value="3.2">3.2°</div>
+            <div class="nominal-chip" data-value="3.3">3.3°</div>
+            <div class="nominal-chip" data-value="3.5">3.5°</div>
+          </div>
+        </div>
+
+        <div class="papi-row">
+          <span class="p-nominal">vs PAPI <span id="nominalLabel">3.0</span>°</span>
+          <span class="p-delta" id="delta">—</span>
+        </div>
+        <div class="papi-lights">
+          <div class="papi-light"><div class="bulb off" id="light-0"></div><span class="angle-label">−0.5°</span></div>
+          <div class="papi-light"><div class="bulb off" id="light-1"></div><span class="angle-label">−0.17°</span></div>
+          <div class="papi-light"><div class="bulb off" id="light-2"></div><span class="angle-label">+0.17°</span></div>
+          <div class="papi-light"><div class="bulb off" id="light-3"></div><span class="angle-label">+0.5°</span></div>
+        </div>
+        <div class="papi-status" id="status">—</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Approach Profile</h2>
+      <svg id="profileSvg" viewBox="0 0 360 200" style="width:100%; display:block;" role="img" aria-label="Approach profile"></svg>
+      <div class="profile-legend">
+        <span><span class="lg-line actual"></span> Actual path</span>
+        <span><span class="lg-line nominal"></span> Nominal PAPI</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SLOT CALCULATOR ============ -->
+  <div class="panel" id="panel-slot">
+
+  <div class="sc-header">
+    <h1>SLOT CALCULATOR</h1>
+    <p>CTOT · EOBT · TSAT &mdash; Live UTC Timeline</p>
+  </div>
+
+  <div class="clock-panel">
+    <div class="clock-label">Current Time (UTC)</div>
+    <div class="clock-value" id="liveClock">--:--<span class="secs">:--</span></div>
+    <div class="clock-sub" id="clockDate">&mdash;</div>
+  </div>
+
+  <div class="section-title">Slot Times (UTC)</div>
+  <div class="sc-box">
+    <div class="input-row">
+      <div class="input-group eobt">
+        <label>EOBT</label>
+        <input type="time" id="eobtInput" step="60">
+      </div>
+      <div class="input-group tsat">
+        <label>TSAT</label>
+        <input type="time" id="tsatInput" step="60">
+      </div>
+      <div class="input-group ctot">
+        <label>CTOT</label>
+        <input type="time" id="ctotInput" step="60">
+      </div>
+    </div>
+    <div class="input-row">
+      <div class="input-group deice">
+        <label>De-Ice Start</label>
+        <input type="time" id="deiceInput" step="60">
+      </div>
+    </div>
+    <div class="input-row">
+      <div class="input-group minhot">
+        <label>Min HOT Expire</label>
+        <input type="time" id="minHotInput" step="60">
+      </div>
+      <div class="input-group maxhot">
+        <label>Max HOT Expire</label>
+        <input type="time" id="maxHotInput" step="60">
+      </div>
+    </div>
+    <div class="dxb-row">
+      <div>
+        <div class="dxb-title">DUBAI</div>
+        <div class="dxb-sub" id="dxbSub">Adds Crew Briefing (EOBT &minus;1:23) and ZFW (EOBT &minus;0:40) to the timeline</div>
+      </div>
+      <label class="dxb-switch"><input type="checkbox" id="dxbToggle"><span class="trk"></span><span class="knb"></span></label>
+    </div>
+    <button class="clear-btn" id="clearBtn">Clear All</button>
+  </div>
+
+  <div class="status-grid">
+    <div class="status-card state-empty" id="tsatCard">
+      <div class="sc-label" id="tsatCardLabel">TSAT Window</div>
+      <div class="sc-state" id="tsatState">Enter TSAT</div>
+      <div class="sc-countdown" id="tsatCountdown">&mdash;</div>
+    </div>
+    <div class="status-card state-empty" id="ctotCard">
+      <div class="sc-label">CTOT Window</div>
+      <div class="sc-state" id="ctotState">Enter CTOT</div>
+      <div class="sc-countdown" id="ctotCountdown">&mdash;</div>
+    </div>
+  </div>
+
+  <div class="section-title">Timeline</div>
+  <div class="timeline-wrap">
+    <div class="timeline-empty" id="tlEmpty">Enter at least one time to see the timeline</div>
+    <div class="timeline" id="timeline" style="display:none;">
+      <div class="tl-axis"></div>
+      <div class="tl-band eobt" id="eobtBand" style="display:none;"></div>
+      <div class="tl-band ctot" id="ctotBand" style="display:none;"></div>
+      <div class="tl-band tsat" id="tsatBand" style="display:none;"></div>
+      <div class="tl-band deice" id="deiceBand" style="display:none;"></div>
+      <div class="tl-center eobt" id="eobtCenter" style="display:none;"></div>
+      <div class="tl-center ctot" id="ctotCenter" style="display:none;"></div>
+      <div class="tl-center tsat" id="tsatCenter" style="display:none;"></div>
+      <div class="tl-marklabel eobt-lbl" id="eobtLabel" style="display:none;"><div class="name">EOBT</div><div class="time" id="eobtLabelTime"></div><div class="range" id="eobtLabelRange"></div></div>
+      <div class="tl-marklabel ctot-lbl" id="ctotLabel" style="display:none;"><div class="name">CTOT</div><div class="time" id="ctotLabelTime"></div><div class="range" id="ctotLabelRange"></div></div>
+      <div class="tl-marklabel tsat-lbl" id="tsatLabel" style="display:none;"><div class="name">TSAT</div><div class="time" id="tsatLabelTime"></div><div class="range" id="tsatLabelRange"></div></div>
+      <div class="tl-marklabel deice-lbl" id="deiceLabel" style="display:none;"><div class="name">De-Ice</div><div class="range" id="deiceLabelRange"></div></div>
+      <div class="tl-triangle minhot" id="minHotTriangle" style="display:none;"></div>
+      <div class="tl-triangle maxhot" id="maxHotTriangle" style="display:none;"></div>
+      <div class="tl-marklabel minhot-lbl" id="minHotLabel" style="display:none;"><div class="name">Min HOT</div><div class="time" id="minHotLabelTime"></div></div>
+      <div class="tl-marklabel maxhot-lbl" id="maxHotLabel" style="display:none;"><div class="name">Max HOT</div><div class="time" id="maxHotLabelTime"></div></div>
+      <div class="tl-dxb-dot brf" id="dxbBrfDot" style="display:none;"></div>
+      <div class="tl-dxb-dot zfw" id="dxbZfwDot" style="display:none;"></div>
+      <div class="tl-marklabel dxb-lbl brf" id="dxbBrfLabel" style="display:none;"><div class="name">Crew Brief</div><div class="time" id="dxbBrfTime"></div></div>
+      <div class="tl-marklabel dxb-lbl zfw" id="dxbZfwLabel" style="display:none;"><div class="name">ZFW</div><div class="time" id="dxbZfwTime"></div></div>
+      <div class="tl-now-line" id="nowLine" style="display:none;"></div>
+      <div class="tl-now-label" id="nowLabel" style="display:none;">NOW</div>
+    </div>
+    <div class="tl-ticks" id="tlTicks"></div>
+    <div id="tlZone" style="text-align:center;font-size:10px;color:var(--text-dim);margin-top:6px;"></div>
+    <div class="legend" id="tlLegend" style="display:none; margin-top:8px;">
+      <span><span class="dot" style="background:var(--green);"></span> CTOT &minus;5/+10</span>
+      <span><span class="dot" style="background:var(--amber);"></span> EOBT &minus;5/+10</span>
+      <span id="deiceLegendItem" style="display:none;"><span class="dot" style="background:var(--purple);"></span> De-Ice (15 min)</span>
+      <span id="minHotLegendItem" style="display:none;"><span style="color:var(--gold);">&#9660;</span> Min HOT Expire</span>
+      <span id="maxHotLegendItem" style="display:none;"><span style="color:var(--red);">&#9650;</span> Max HOT Expire</span>
+      <span id="tsatLegendItem" style="display:none;"><span class="dot" style="background:var(--ice);"></span> TSAT &plusmn;5</span>
+      <span id="dxbLegendItem" style="display:none;"><span style="color:#F48FB1;">&#9670;</span> Crew Brief &nbsp;<span style="color:#26C6DA;">&#9670;</span> ZFW</span>
+      <span><span class="dot" style="background:#fff;"></span> NOW</span>
+    </div>
+  </div>
+
+  <div class="tolerance-note">
+    <strong>TSAT tolerance:</strong> &minus;5 / +5 min &mdash; pushback should occur within this window.<br>
+    <strong>CTOT tolerance:</strong> &minus;5 / +10 min &mdash; aircraft must be airborne within this window, or the slot is missed and a new CTOT must be requested.
+  </div>
+
+  <div class="footer-note">
+    All times UTC (Zulu). Timeline and clock derive from device UTC time regardless of local timezone setting.<br>
+    For situational awareness only &mdash; always comply with ATC/ATFM instructions.
+  </div>
+
+  </div>
+
+  <div class="save-status" id="saveStatus"></div>
+</div>
+
+<script>
+// ---------- Dual-mode storage ----------
+const usingClaudeStorage = !!window.storage;
+const STORAGE_KEY = "flight-tools-state";
+const localDB = {
+  async get(key){
+    try{
+      if(usingClaudeStorage) return await window.storage.get(key, false);
+      const raw = localStorage.getItem(key);
+      return raw ? { key, value: raw } : null;
+    }catch(e){ return null; }
+  },
+  async set(key, value){
+    try{
+      if(usingClaudeStorage) return await window.storage.set(key, value, false);
+      localStorage.setItem(key, value);
+      return { key, value };
+    }catch(e){ return null; }
+  }
+};
+
+function checkStorageHealth(){
+  const banner = document.getElementById('storageBanner');
+  if(usingClaudeStorage){
+    banner.style.display='block'; banner.className='storage-banner ok';
+    banner.textContent='Saving to your Claude account.';
+    setTimeout(()=>{ banner.style.display='none'; }, 4000);
+    return;
+  }
+  const testKey='__t__';
+  try{
+    localStorage.setItem(testKey,'1');
+    const v = localStorage.getItem(testKey);
+    localStorage.removeItem(testKey);
+    if(v!=='1') throw new Error('mismatch');
+    const inIframe = window.self !== window.top;
+    if(inIframe){
+      banner.style.display='block'; banner.className='storage-banner warn';
+      banner.innerHTML='<strong>Not saving right now.</strong> Open this from your Home Screen icon for local saving to work.';
+    }else{
+      banner.style.display='block'; banner.className='storage-banner ok';
+      banner.textContent='Saving locally on this device.';
+      setTimeout(()=>{ banner.style.display='none'; }, 4000);
+    }
+  }catch(e){
+    banner.style.display='block'; banner.className='storage-banner warn';
+    banner.innerHTML='<strong>Not saving right now.</strong> Local storage isn\'t available in this view.';
+  }
+}
+
+// ---------- State ----------
+const state = {
+  maneuver: { ref30: null },
+  jettison: { zfw:null, mlwtChoice:"251.2", mlwtCustom:null, tripLdnFuel:null, fuelMode:"trip" },
+  uplift: { arrivalFob:null, apu:null, preRefuel:null, upliftVol:null, volUnit:"L", sg:0.769, depFob:null },
+  vnav: { temp:null, elev:null, faf:null, dist:null, spd:null, nominal:"3.0" }
+};
+
+let saveTimeout;
+function scheduleSave(){
+  clearTimeout(saveTimeout);
+  const statusEl = document.getElementById('saveStatus');
+  statusEl.textContent = "Saving...";
+  saveTimeout = setTimeout(async ()=>{
+    const saved = await localDB.set(STORAGE_KEY, JSON.stringify(state));
+    statusEl.textContent = saved ? "Saved" : "Save failed";
+    setTimeout(()=>{ if(statusEl.textContent==="Saved") statusEl.textContent=""; }, 1200);
+  }, 400);
+}
+
+function num(v){ return (v===null || v===undefined || v==="" || isNaN(v)) ? null : parseFloat(v); }
+function fmt(v, d=1){ return v===null ? "—" : v.toFixed(d); }
+
+// ---------- Maneuvering Speeds ----------
+function recalcManeuver(){
+  const ref = state.maneuver.ref30;
+  const set = (id, offset)=>{
+    document.getElementById(id).textContent = (ref===null || ref===undefined || isNaN(ref)) ? '—' : Math.round(ref + offset) + ' kt';
+  };
+  set('s-up', 80); set('s-1', 60); set('s-5', 40); set('s-15', 20); set('s-20', 20);
+  set('s-30', 0); set('s-hold', 120); set('s-best', 140);
+  set('s-3040', 40); set('s-3030', 30); set('s-3020', 20);
+}
+document.getElementById('ref30').addEventListener('input', (e)=>{
+  state.maneuver.ref30 = e.target.value === "" ? null : parseFloat(e.target.value);
+  recalcManeuver(); scheduleSave();
+});
+
+// Tapping the FLAPS 30 field clears it for a new entry; leaving it empty restores the old speed
+let previousRef30 = null;
+function clearRef30(e){
+  if(e.target.value === "") return;
+  previousRef30 = state.maneuver.ref30;
+  e.target.value = "";
+  state.maneuver.ref30 = null;
+  recalcManeuver();
+}
+function restoreRef30(e){
+  if(e.target.value === "" && previousRef30 !== null){
+    e.target.value = previousRef30;
+    state.maneuver.ref30 = previousRef30;
+    recalcManeuver(); scheduleSave();
+  }
+  previousRef30 = null;
+}
+document.getElementById('ref30').addEventListener('focus', clearRef30);
+document.getElementById('ref30').addEventListener('click', clearRef30);
+document.getElementById('ref30').addEventListener('blur', restoreRef30);
+
+// ---------- Fuel Jettison ----------
+function currentMlwt(){
+  const j = state.jettison;
+  return j.mlwtChoice === "custom" ? j.mlwtCustom : parseFloat(j.mlwtChoice);
+}
+function recalcJettison(){
+  const j = state.jettison;
+  const zfw = j.zfw;
+  const mlwt = currentMlwt();
+  const tripLdnFuel = j.tripLdnFuel;
+
+  const mlFuel = (mlwt!==null && mlwt!==undefined && !isNaN(mlwt) && zfw!==null) ? mlwt - zfw : null;
+  const fuelToRemain = (mlFuel!==null && tripLdnFuel!==null) ? mlFuel + tripLdnFuel : null;
+
+  let ldnWt = null;
+  if(j.fuelMode === 'trip'){
+    // Trip fuel: burned between now and landing — subtract it from current gross weight (ZFW + Fuel to Remain)
+    ldnWt = (zfw!==null && fuelToRemain!==null && tripLdnFuel!==null) ? (zfw+fuelToRemain)-tripLdnFuel : null;
+  }else{
+    // Ldn fuel: fuel expected to still be onboard at landing — add it directly to ZFW
+    ldnWt = (zfw!==null && tripLdnFuel!==null) ? zfw + tripLdnFuel : null;
+  }
+
+  document.getElementById('mlFuel').textContent = mlFuel===null ? '—' : fmt(mlFuel)+' t';
+  document.getElementById('ldnWt').textContent = ldnWt===null ? '—' : fmt(ldnWt)+' t';
+  document.getElementById('fuelToRemain').textContent = fuelToRemain===null ? '—' : fmt(fuelToRemain)+' t';
+}
+
+document.getElementById('fuelModeChips').addEventListener('click', (e)=>{
+  const chip = e.target.closest('.mini-toggle-btn');
+  if(!chip) return;
+  state.jettison.fuelMode = chip.dataset.value;
+  renderFuelModeChips();
+  recalcJettison(); scheduleSave();
+});
+function renderFuelModeChips(){
+  document.querySelectorAll('#fuelModeChips .mini-toggle-btn').forEach(c=>{
+    c.classList.toggle('active', c.dataset.value === state.jettison.fuelMode);
+  });
+  const isTrip = state.jettison.fuelMode === 'trip';
+  document.getElementById('ldnWtLabel').textContent = isTrip ? 'Landing WT (Current − Trip Fuel)' : 'Landing WT (ZFW + Ldn Fuel)';
+  document.getElementById('fuelToRemainRow').style.display = isTrip ? 'flex' : 'none';
+}
+// ZFW is always 3 digits and 1 decimal: type 2213 to get 221.3
+// Tapping clears the field; leaving it incomplete restores the old weight
+let previousZfw = null;
+const zfwInput = document.getElementById('zfw');
+function clearZfw(){
+  if(zfwInput.value === "") return;
+  previousZfw = state.jettison.zfw ?? previousZfw;
+  zfwInput.value = "";
+  state.jettison.zfw = null;
+  recalcJettison();
+}
+zfwInput.addEventListener('focus', clearZfw);
+zfwInput.addEventListener('click', clearZfw);
+zfwInput.addEventListener('input', ()=>{
+  const digits = zfwInput.value.replace(/\D/g,'').slice(0,4);
+  const complete = digits.length === 4;
+  zfwInput.value = complete ? digits.slice(0,3) + '.' + digits[3] : digits;
+  state.jettison.zfw = complete ? Number(digits)/10 : null;
+  recalcJettison();
+  if(complete) scheduleSave();
+});
+zfwInput.addEventListener('blur', ()=>{
+  if(state.jettison.zfw === null){
+    state.jettison.zfw = previousZfw;
+    zfwInput.value = previousZfw === null ? "" : previousZfw.toFixed(1);
+    recalcJettison(); scheduleSave();
+  }
+  previousZfw = null;
+});
+// Last digit is the decimal: 78 = 7.8, 224 = 22.4. Trip mode allows one more digit (1254 = 125.4)
+// Tapping clears the field; leaving it incomplete restores the old fuel
+let previousFuel = null;
+const fuelInput = document.getElementById('tripLdnFuel');
+function clearFuel(){
+  if(fuelInput.value === "") return;
+  previousFuel = state.jettison.tripLdnFuel ?? previousFuel;
+  fuelInput.value = "";
+  state.jettison.tripLdnFuel = null;
+  recalcJettison();
+}
+fuelInput.addEventListener('focus', clearFuel);
+fuelInput.addEventListener('click', clearFuel);
+fuelInput.addEventListener('input', ()=>{
+  const max = state.jettison.fuelMode === 'trip' ? 4 : 3;
+  const digits = fuelInput.value.replace(/\D/g,'').slice(0,max);
+  const complete = digits.length >= 2;
+  fuelInput.value = complete ? (Number(digits)/10).toFixed(1) : digits;
+  // a lone leading zero stays as typed so 05 gives 0.5
+  state.jettison.tripLdnFuel = complete ? Number(digits)/10 : null;
+  recalcJettison();
+  if(complete) scheduleSave();
+});
+fuelInput.addEventListener('blur', ()=>{
+  if(state.jettison.tripLdnFuel === null){
+    state.jettison.tripLdnFuel = previousFuel;
+    fuelInput.value = previousFuel === null ? "" : previousFuel.toFixed(1);
+    recalcJettison(); scheduleSave();
+  }
+  previousFuel = null;
+});
+document.getElementById('mlwtCustom').addEventListener('input', (e)=>{
+  state.jettison.mlwtCustom = e.target.value === "" ? null : parseFloat(e.target.value);
+  recalcJettison(); scheduleSave();
+});
+document.getElementById('mlwtChips').addEventListener('click', (e)=>{
+  const chip = e.target.closest('.mlwt-chip');
+  if(!chip) return;
+  state.jettison.mlwtChoice = chip.dataset.value;
+  renderMlwtChips();
+  recalcJettison(); scheduleSave();
+});
+function renderMlwtChips(){
+  document.querySelectorAll('.mlwt-chip').forEach(c=>{
+    c.classList.toggle('active', c.dataset.value === state.jettison.mlwtChoice);
+  });
+  document.getElementById('customMlwtRow').classList.toggle('show', state.jettison.mlwtChoice === "custom");
+}
+
+// ---------- Uplift / Field builder ----------
+// Tapping clears the field; leaving it empty restores the old value
+function tapToClear(input, obj, key, recalc){
+  let previous = null;
+  const clear = ()=>{
+    if(input.value === "") return;
+    previous = obj[key] ?? previous;
+    input.value = "";
+    obj[key] = null;
+    recalc();
+  };
+  input.addEventListener('focus', clear);
+  input.addEventListener('click', clear);
+  input.addEventListener('blur', ()=>{
+    if(obj[key] === null && previous !== null){
+      input.value = key === 'sg' ? Number(previous).toFixed(3) : key === 'dist' ? Number(previous).toFixed(1) : previous;
+      obj[key] = previous;
+      recalc(); scheduleSave();
+    }
+    previous = null;
+  });
+}
+function field(container, obj, key, label, unit, onchange, step="any"){
+  const row = document.createElement('div');
+  row.className = "field-row";
+  row.innerHTML = `<label>${label}</label><input type="number" step="${step}" value="${obj[key]===null?'':obj[key]}"><span class="unit">${unit||''}</span>`;
+  const input = row.querySelector('input');
+  if(key === 'sg'){
+    // S.G. is always 0.xxx: typing 0776 (or 776) gives 0.776
+    input.type = 'text'; input.inputMode = 'numeric';
+    if(obj[key] !== null) input.value = Number(obj[key]).toFixed(3);
+  }
+  input.addEventListener('input', ()=>{
+    if(key === 'sg'){
+      const typed = input.value.replace(/\D/g,'');
+      const decimals = typed.replace(/^0+/,'').slice(0,3);
+      input.value = decimals ? '0.' + decimals : (typed ? '0' : '');
+      obj[key] = decimals.length === 3 ? Number(decimals)/1000 : null;
+    }else{
+      obj[key] = input.value === "" ? null : parseFloat(input.value);
+    }
+    onchange();
+    if(key !== 'sg' || obj[key] !== null) scheduleSave();
+  });
+  tapToClear(input, obj, key, onchange);
+  container.appendChild(row);
+  return input;
+}
+function resultRow(container, label, id, isFinal){
+  const row = document.createElement('div');
+  row.className = "result" + (isFinal ? " final" : "");
+  row.id = id + "Row";
+  row.innerHTML = `<span class="r-label">${label}</span><span class="r-value" id="${id}">—</span>`;
+  container.appendChild(row);
+}
+
+function buildUplift(){
+  const container = document.getElementById('uplift-fields');
+  const u = state.uplift;
+  const recalc = renderUplift;
+  field(container, u, 'arrivalFob', 'Arrival FOB', 'kg', recalc, "1");
+  field(container, u, 'apu', 'APU burn', 'kg', recalc, "1");
+  field(container, u, 'preRefuel', 'Pre-refuel FOB', 'kg', recalc, "1");
+  buildUpliftVolRow(container, u, recalc);
+  field(container, u, 'sg', 'S.G.', 'kg/L', recalc, "0.001");
+  resultRow(container, 'Uplift', 'upliftKgs');
+  field(container, u, 'depFob', 'Dep. FOB', 'kg', recalc, "1");
+  resultRow(container, 'Discrepancy', 'discrepancy');
+  resultRow(container, 'Discrepancy %', 'discrepancyPct', true);
+}
+
+function buildUpliftVolRow(container, u, recalc){
+  const row = document.createElement('div');
+  row.className = "field-row";
+  row.innerHTML = `
+    <label>Uplift volume</label>
+    <div class="mini-toggle" id="volUnitToggle">
+      <div class="mini-toggle-btn" data-value="L">L</div>
+      <div class="mini-toggle-btn" data-value="USG">USG</div>
+    </div>
+    <input type="number" id="upliftVolInput" step="1" value="${u.upliftVol===null?'':u.upliftVol}">
+    <span class="unit"></span>
+  `;
+  container.appendChild(row);
+
+  const input = row.querySelector('#upliftVolInput');
+  input.addEventListener('input', ()=>{
+    u.upliftVol = input.value === "" ? null : parseFloat(input.value);
+    recalc();
+    scheduleSave();
+  });
+
+  tapToClear(input, u, 'upliftVol', recalc);
+
+  row.querySelector('#volUnitToggle').addEventListener('click', (e)=>{
+    const btn = e.target.closest('.mini-toggle-btn');
+    if(!btn) return;
+    u.volUnit = btn.dataset.value;
+    renderVolUnitToggle();
+    recalc();
+    scheduleSave();
+  });
+
+  renderVolUnitToggle();
+}
+
+function renderVolUnitToggle(){
+  const toggle = document.getElementById('volUnitToggle');
+  if(!toggle) return;
+  toggle.querySelectorAll('.mini-toggle-btn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.value === state.uplift.volUnit);
+  });
+}
+function renderUplift(){
+  const u = state.uplift;
+  const volInLiters = (u.upliftVol!==null) ? (u.volUnit === 'USG' ? u.upliftVol*3.78541 : u.upliftVol) : null;
+  const upliftKgs = (volInLiters!==null && u.sg!==null) ? volInLiters*u.sg : null;
+  const denom = (u.depFob!==null && u.preRefuel!==null) ? u.depFob-u.preRefuel : null;
+  const discrepancy = (upliftKgs!==null && denom!==null) ? upliftKgs-denom : null;
+  const discrepancyPct = (discrepancy!==null && denom) ? discrepancy/denom*100 : null;
+  document.getElementById('upliftKgs').textContent = upliftKgs===null?'—':fmt(upliftKgs,1)+' kg';
+  document.getElementById('discrepancy').textContent = discrepancy===null?'—':fmt(discrepancy,1)+' kg';
+  document.getElementById('discrepancyPct').textContent = discrepancyPct===null?'—':fmt(discrepancyPct,2)+' %';
+
+  const discWarn = discrepancy!==null && (discrepancy < -1000 || discrepancy > 2000);
+  const pctWarn = discrepancyPct!==null && Math.abs(discrepancyPct) > 5;
+  document.getElementById('discrepancyRow').classList.toggle('warn', discWarn);
+  document.getElementById('discrepancyPctRow').classList.toggle('warn', pctWarn);
+}
+
+// ---------- Approach profile (side view) ----------
+function renderProfile(faf, elev, dist, fpa, ftPerNm, rodRnav, trueAlt, nominal){
+  const svg = document.getElementById('profileSvg');
+  const X_FAF = 52, X_THR = 300, Y_GND = 150, Y_FAF = 44;
+  const ok = (faf!==null && elev!==null && dist!==null && fpa!==null);
+  const T = (v,d=0)=> v===null ? '—' : v.toFixed(d);
+  const dash = (v)=> v===null ? '—' : v;
+
+  // nominal PAPI path, drawn with the same vertical exaggeration as the actual path
+  let nominalY = null;
+  if(ok && fpa > 0){
+    const ratio = Math.tan(nominal*Math.PI/180) / Math.tan(fpa*Math.PI/180);
+    nominalY = Math.max(8, Y_GND - (Y_GND - Y_FAF) * ratio);
+  }
+  const slopeAng = Math.atan2(Y_GND - Y_FAF, X_THR - X_FAF) * 180/Math.PI;
+  const midX = (X_FAF + X_THR)/2, midY = (Y_FAF + Y_GND)/2;
+
+  let h = '';
+  // terrain
+  h += `<rect x="0" y="${Y_GND}" width="360" height="26" style="fill:var(--panel-2)"/>`;
+  h += `<line x1="0" y1="${Y_GND}" x2="360" y2="${Y_GND}" style="stroke:var(--slate);stroke-width:1.5"/>`;
+  // runway threshold
+  h += `<rect x="${X_THR}" y="${Y_GND-1}" width="48" height="6" style="fill:var(--text-dim)"/>`;
+  h += `<line x1="${X_THR}" y1="${Y_GND-17}" x2="${X_THR}" y2="${Y_GND}" style="stroke:var(--text-dim);stroke-width:1"/>`;
+  h += `<text x="${X_THR+4}" y="${Y_GND-6}" style="fill:var(--text-dim);font-size:9px">THR</text>`;
+  h += `<text x="${X_THR+4}" y="${Y_GND+19}" style="fill:var(--text-dim);font-size:9px">ELEV ${T(elev,0)} ft</text>`;
+  // PAPI lights stacked vertically on top of the threshold (same white/red logic as the PAPI card)
+  {
+    const th = [nominal-0.5, nominal-0.167, nominal+0.167, nominal+0.5];
+    th.forEach((t,i)=>{
+      const cy = Y_GND - 20 - i*4.5;   // bulb 0 (-0.5) at the bottom, +0.5 at the top
+      let fill = 'var(--panel-2)', stroke = 'var(--line)';
+      if(fpa!==null){
+        const white = fpa > t;
+        fill = white ? '#F4F1E8' : '#E23B3B';
+        stroke = fill;
+      }
+      h += `<circle cx="${X_THR+6}" cy="${cy}" r="1.9" style="fill:${fill};stroke:${stroke};stroke-width:0.8"/>`;
+    });
+    h += `<text x="${X_THR+14}" y="${Y_GND-20-12+3}" style="fill:var(--text-dim);font-size:7px">PAPI ${nominal.toFixed(1)}°</text>`;
+  }
+  // FAF vertical reference
+  h += `<line x1="${X_FAF}" y1="${Y_FAF}" x2="${X_FAF}" y2="${Y_GND}" style="stroke:var(--line);stroke-width:1;stroke-dasharray:3 3"/>`;
+
+  if(ok){
+    // nominal path (dashed)
+    if(nominalY!==null){
+      h += `<line x1="${X_THR}" y1="${Y_GND}" x2="${X_FAF}" y2="${nominalY}" style="stroke:var(--green);stroke-width:2;stroke-dasharray:6 4"/>`;
+    }
+    // actual path
+    h += `<line x1="${X_FAF-40}" y1="${Y_FAF}" x2="${X_FAF}" y2="${Y_FAF}" style="stroke:var(--amber);stroke-width:2.5"/>`;
+    h += `<line x1="${X_FAF}" y1="${Y_FAF}" x2="${X_THR}" y2="${Y_GND}" style="stroke:var(--amber);stroke-width:2.5"/>`;
+    // slope label (below the line)
+    h += `<text transform="rotate(${slopeAng.toFixed(1)} ${midX} ${midY})" x="${midX}" y="${midY+15}" text-anchor="middle" style="fill:var(--amber);font-size:11px;font-weight:700">${T(fpa,2)}°  ·  ${T(ftPerNm,0)} ft/NM</text>`;
+  }
+  // FAF marker
+  h += `<circle cx="${X_FAF}" cy="${Y_FAF}" r="9" style="fill:var(--bg);stroke:var(--amber);stroke-width:2"/>`;
+  h += `<text x="${X_FAF}" y="${Y_FAF+3.5}" text-anchor="middle" style="fill:var(--amber);font-size:10px;font-weight:700">F</text>`;
+  h += `<text x="${X_FAF}" y="${Y_FAF-16}" text-anchor="middle" style="fill:var(--text);font-size:10.5px">FAF  ${T(faf,0)} ft</text>`;
+  if(trueAlt!==null && faf!==null){
+    h += `<text x="${X_FAF}" y="${Y_FAF-29}" text-anchor="middle" style="fill:var(--text-dim);font-size:9px">true ${T(trueAlt,0)} ft</text>`;
+  }
+  // height above threshold
+  if(faf!==null && elev!==null){
+    h += `<text x="${X_FAF+6}" y="${(Y_FAF+Y_GND)/2+18}" style="fill:var(--text-dim);font-size:9px">${T(faf-elev,0)} ft</text>`;
+  }
+  // distance dimension line
+  const dy = Y_GND + 40;
+  h += `<line x1="${X_FAF}" y1="${dy}" x2="${X_THR}" y2="${dy}" style="stroke:var(--text-dim);stroke-width:1"/>`;
+  h += `<line x1="${X_FAF}" y1="${dy-4}" x2="${X_FAF}" y2="${dy+4}" style="stroke:var(--text-dim);stroke-width:1"/>`;
+  h += `<line x1="${X_THR}" y1="${dy-4}" x2="${X_THR}" y2="${dy+4}" style="stroke:var(--text-dim);stroke-width:1"/>`;
+  h += `<text x="${midX}" y="${dy-5}" text-anchor="middle" style="fill:var(--text);font-size:10.5px">${T(dist,1)} NM</text>`;
+  // ROD
+  if(rodRnav!==null){
+    h += `<text x="356" y="${dy+4}" text-anchor="end" style="fill:var(--text-dim);font-size:9px">ROD ${T(rodRnav,0)} fpm</text>`;
+  }
+  if(!ok){
+    h += `<text x="180" y="98" text-anchor="middle" style="fill:var(--text-dim);font-size:11px">Enter Temp, ELEV, FAF altitude, Dist and SPD</text>`;
+  }
+  svg.innerHTML = h;
+}
+
+// ---------- VNAV / PAPI ----------
+function recalcVnav(){
+  const v = state.vnav;
+  const temp = num(v.temp), elev = num(v.elev), faf = num(v.faf), dist = num(v.dist), spd = num(v.spd);
+
+  const isaDev = (temp!==null && elev!==null) ? temp - (15 - elev/1000*2) : null;
+  const pathCorr = (isaDev!==null && faf!==null && elev!==null) ? 4*isaDev*((faf-elev)/1000) : null;
+  const trueAlt = (faf!==null && pathCorr!==null) ? faf+pathCorr : null;
+  const trueIls = (faf!==null && pathCorr!==null) ? faf-pathCorr : null;
+  const ftPerNm = (faf!==null && elev!==null && dist) ? (faf-elev)/dist : null;
+  const distFt = (dist!==null) ? dist*6076 : null;
+  const trueHeight = (trueAlt!==null && elev!==null) ? trueAlt-elev : null;
+  const rodRnav = (spd!==null && trueAlt!==null && elev!==null && dist) ? (spd/60)*(trueAlt-elev)/dist : null;
+  const fpa = (trueHeight!==null && distFt) ? Math.atan(trueHeight/distFt)*(180/Math.PI) : null;
+
+  document.getElementById('isaDev').textContent = isaDev===null?'—':fmt(isaDev,1)+' °C';
+  document.getElementById('pathCorr').textContent = pathCorr===null?'—':fmt(pathCorr,0)+' ft';
+  document.getElementById('trueAlt').textContent = trueAlt===null?'—':fmt(trueAlt,0)+' ft';
+  document.getElementById('trueIls').textContent = trueIls===null?'—':fmt(trueIls,0)+' ft';
+  document.getElementById('ftPerNm').textContent = ftPerNm===null?'—':fmt(ftPerNm,0)+' ft/nm';
+  document.getElementById('rodRnav').textContent = rodRnav===null?'—':fmt(rodRnav,0)+' ft/min';
+  document.getElementById('fpa').textContent = fpa===null?'—':fmt(fpa,2)+' °';
+
+  renderProfile(faf, elev, dist, fpa, ftPerNm, rodRnav, trueAlt, parseFloat(v.nominal));
+  renderPapi(fpa, parseFloat(v.nominal));
+}
+
+function renderPapi(fpa, nominal){
+  document.getElementById('nominalLabel').textContent = nominal.toFixed(1);
+  const deltaEl = document.getElementById('delta');
+  const statusEl = document.getElementById('status');
+  const bulbIds = [0,1,2,3].map(i => document.getElementById(`light-${i}`));
+
+  if(fpa===null){
+    deltaEl.textContent = '—'; deltaEl.className = 'p-delta';
+    bulbIds.forEach(b => b.className = 'bulb off');
+    statusEl.textContent = '—';
+    return;
+  }
+
+  const delta = fpa - nominal;
+  const sign = delta>0 ? '+' : '';
+  deltaEl.textContent = `${sign}${delta.toFixed(2)}°`;
+  deltaEl.className = 'p-delta ' + (Math.abs(delta) <= 0.17 ? 'ok' : (delta>0 ? 'high' : 'low'));
+
+  const thresholds = [nominal-0.5, nominal-0.167, nominal+0.167, nominal+0.5];
+  let whites = 0;
+  thresholds.forEach((t, i)=>{
+    const isWhite = fpa > t;
+    bulbIds[i].className = 'bulb ' + (isWhite ? 'white' : 'red');
+    if(isWhite) whites++;
+  });
+
+  const labels = {
+    4: '4 White — well above glidepath',
+    3: '3 White / 1 Red — slightly high',
+    2: '2 White / 2 Red — on glidepath',
+    1: '1 White / 3 Red — slightly low',
+    0: '4 Red — well below glidepath'
+  };
+  statusEl.textContent = labels[whites];
+}
+
+[['vTemp','temp'],['vElev','elev'],['vFaf','faf'],['vDist','dist'],['vSpd','spd']].forEach(([elId,key])=>{
+  document.getElementById(elId).addEventListener('input', (e)=>{
+    if(key === 'dist'){
+      // Dist always has one decimal: 64 = 6.4, 101 = 10.1
+      const digits = e.target.value.replace(/\D/g,'').slice(0,3);
+      const complete = digits.length >= 2;
+      e.target.value = complete ? (Number(digits)/10).toFixed(1) : digits;
+      state.vnav.dist = complete ? Number(digits)/10 : null;
+      recalcVnav();
+      if(complete) scheduleSave();
+      return;
+    }
+    state.vnav[key] = e.target.value === "" ? null : parseFloat(e.target.value);
+    recalcVnav(); scheduleSave();
+  });
+  tapToClear(document.getElementById(elId), state.vnav, key, recalcVnav);
+});
+document.getElementById('nominalChips').addEventListener('click', (e)=>{
+  const chip = e.target.closest('.nominal-chip');
+  if(!chip) return;
+  state.vnav.nominal = chip.dataset.value;
+  renderNominalChips();
+  recalcVnav(); scheduleSave();
+});
+function renderNominalChips(){
+  document.querySelectorAll('.nominal-chip').forEach(c=>{
+    c.classList.toggle('active', c.dataset.value === state.vnav.nominal);
+  });
+}
+
+// ---------- Tabs ----------
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ---------- Init ----------
+async function loadState(){
+  try{
+    const result = await localDB.get(STORAGE_KEY);
+    if(result && result.value){
+      const loaded = JSON.parse(result.value);
+      if(loaded.maneuver) Object.assign(state.maneuver, loaded.maneuver);
+      if(loaded.jettison) Object.assign(state.jettison, loaded.jettison);
+      if(loaded.uplift) Object.assign(state.uplift, loaded.uplift);
+      if(loaded.vnav) Object.assign(state.vnav, loaded.vnav);
+    }
+  }catch(e){ /* start fresh */ }
+
+  document.getElementById('ref30').value = state.maneuver.ref30===null ? '' : state.maneuver.ref30;
+  document.getElementById('zfw').value = state.jettison.zfw===null ? '' : Number(state.jettison.zfw).toFixed(1);
+  document.getElementById('tripLdnFuel').value = state.jettison.tripLdnFuel===null ? '' : Number(state.jettison.tripLdnFuel).toFixed(1);
+  document.getElementById('mlwtCustom').value = state.jettison.mlwtCustom===null ? '' : state.jettison.mlwtCustom;
+  renderMlwtChips();
+  renderFuelModeChips();
+
+  buildUplift();
+
+  [['vTemp','temp'],['vElev','elev'],['vFaf','faf'],['vDist','dist'],['vSpd','spd']].forEach(([elId,key])=>{
+    document.getElementById(elId).value = state.vnav[key]===null ? '' : key==='dist' ? Number(state.vnav[key]).toFixed(1) : state.vnav[key];
+  });
+  renderNominalChips();
+
+  recalcManeuver();
+  recalcJettison();
+  renderUplift();
+  recalcVnav();
+}
+
+checkStorageHealth();
+loadState();
+
+// ========== Slot Calculator ==========
+
+// ---------- Time helpers ----------
+// Parse "HH:MM" input value into minutes-since-midnight, or null if empty
+function parseHM(val){
+  if(!val) return null;
+  const [h,m] = val.split(':').map(Number);
+  if(isNaN(h) || isNaN(m)) return null;
+  return h*60 + m;
+}
+
+function fmtHM(totalMin){
+  let m = ((totalMin % 1440) + 1440) % 1440;
+  const h = Math.floor(m/60);
+  const mm = m%60;
+  return String(h).padStart(2,'0') + ':' + String(mm).padStart(2,'0');
+}
+
+// Get current UTC time as minutes-since-midnight (with fractional seconds), always
+// derived via getUTC* so it is correct regardless of the device's local timezone setting.
+function nowUTCMinutes(){
+  const d = new Date();
+  return d.getUTCHours()*60 + d.getUTCMinutes() + d.getUTCSeconds()/60;
+}
+
+// Given a clock-time-of-day (minutes-since-midnight, 0-1439) and the current UTC "now"
+// (which may itself be fractional / any real-valued minute axis), find the absolute
+// minute value (possibly now +/- 1 day) that is nearest to "now". This lets the app
+// handle a slot that crosses midnight without requiring a date input.
+function nearestAbsolute(clockMin, nowAbs){
+  const nowClockDay = Math.floor(nowAbs/1440);
+  let best = null, bestDiff = Infinity;
+  for(let dayOffset=-1; dayOffset<=1; dayOffset++){
+    const abs = (nowClockDay+dayOffset)*1440 + clockMin;
+    const diff = Math.abs(abs - nowAbs);
+    if(diff < bestDiff){ bestDiff = diff; best = abs; }
+  }
+  return best;
+}
+
+// ---------- State ----------
+let eobtAbs = null, tsatAbs = null, ctotAbs = null, deiceAbs = null, minHotAbs = null, maxHotAbs = null;
+
+function recompute(){
+  const nowAbs = nowUTCMinutes();
+  const eobtClock = parseHM(document.getElementById('eobtInput').value);
+  const tsatClock = parseHM(document.getElementById('tsatInput').value);
+  const ctotClock = parseHM(document.getElementById('ctotInput').value);
+  const deiceClock = parseHM(document.getElementById('deiceInput').value);
+  const minHotClock = parseHM(document.getElementById('minHotInput').value);
+  const maxHotClock = parseHM(document.getElementById('maxHotInput').value);
+
+  eobtAbs = eobtClock===null ? null : nearestAbsolute(eobtClock, nowAbs);
+  tsatAbs = tsatClock===null ? null : nearestAbsolute(tsatClock, nowAbs);
+  ctotAbs = ctotClock===null ? null : nearestAbsolute(ctotClock, nowAbs);
+  deiceAbs = deiceClock===null ? null : nearestAbsolute(deiceClock, nowAbs);
+  minHotAbs = minHotClock===null ? null : nearestAbsolute(minHotClock, nowAbs);
+  maxHotAbs = maxHotClock===null ? null : nearestAbsolute(maxHotClock, nowAbs);
+
+  renderStatus(nowAbs);
+  renderTimeline(nowAbs);
+}
+
+function fmtCountdown(diffMin){
+  const sign = diffMin < 0 ? '-' : '';
+  const abs = Math.abs(diffMin);
+  const h = Math.floor(abs/60);
+  const m = Math.floor(abs%60);
+  const s = Math.floor((abs*60)%60);
+  if(h > 0){
+    return `${sign}${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }
+  return `${sign}${m}:${String(s).padStart(2,'0')}`;
+}
+
+function setCard(card, stateClass, stateText, countdownText){
+  card.className = 'status-card ' + stateClass;
+  card.querySelector('.sc-state').textContent = stateText;
+  card.querySelector('.sc-countdown').textContent = countdownText;
+}
+
+function renderStatus(nowAbs){
+  const tsatCard = document.getElementById('tsatCard');
+  const ctotCard = document.getElementById('ctotCard');
+  const tsatCardLabel = document.getElementById('tsatCardLabel');
+
+  if(tsatAbs !== null){
+    tsatCardLabel.textContent = 'TSAT Window';
+    const open = tsatAbs - 5, close = tsatAbs + 5;
+    if(nowAbs < open){
+      setCard(tsatCard, 'state-wait', 'Awaiting TSAT window', fmtCountdown(open-nowAbs));
+    } else if(nowAbs <= close){
+      setCard(tsatCard, 'state-open', 'WINDOW OPEN \u2014 push back', fmtCountdown(close-nowAbs) + ' left');
+    } else {
+      setCard(tsatCard, 'state-warn', 'TSAT window closed', '+' + fmtCountdown(nowAbs-close));
+    }
+  } else if(eobtAbs !== null){
+    // TSAT not entered: fall back to showing EOBT's own -5/+10 window here instead.
+    tsatCardLabel.textContent = 'EOBT Window';
+    const open = eobtAbs - 5, close = eobtAbs + 10;
+    if(nowAbs < open){
+      setCard(tsatCard, 'state-wait', 'Awaiting EOBT window', fmtCountdown(open-nowAbs));
+    } else if(nowAbs <= close){
+      setCard(tsatCard, 'state-open', 'WINDOW OPEN \u2014 push back', fmtCountdown(close-nowAbs) + ' left');
+    } else {
+      setCard(tsatCard, 'state-warn', 'EOBT window closed', '+' + fmtCountdown(nowAbs-close));
+    }
+  } else {
+    tsatCardLabel.textContent = 'TSAT Window';
+    setCard(tsatCard, 'state-empty', 'Enter TSAT', '\u2014');
+  }
+
+  if(ctotAbs === null){
+    setCard(ctotCard, 'state-empty', 'Enter CTOT', '\u2014');
+  } else {
+    const open = ctotAbs - 5, close = ctotAbs + 10;
+    if(nowAbs < open){
+      setCard(ctotCard, 'state-wait', 'Awaiting CTOT window', fmtCountdown(open-nowAbs));
+    } else if(nowAbs <= close){
+      setCard(ctotCard, 'state-open', 'WINDOW OPEN \u2014 be airborne', fmtCountdown(close-nowAbs) + ' left');
+    } else {
+      setCard(ctotCard, 'state-missed', 'SLOT MISSED', '+' + fmtCountdown(nowAbs-close));
+    }
+  }
+}
+
+function renderTimeline(nowAbs){
+  const LOC = document.getElementById('dxbToggle').checked;
+  const fmtL = (m)=> fmtHM(m + (LOC ? 240 : 0));
+  document.getElementById('tlZone').textContent = LOC ? 'Timeline in Dubai local time (UTC+4) \u2014 inputs and clock in UTC' : 'Timeline in UTC';
+  const tlEmpty = document.getElementById('tlEmpty');
+  const timeline = document.getElementById('timeline');
+  const legend = document.getElementById('tlLegend');
+
+  if(eobtAbs===null && tsatAbs===null && ctotAbs===null && deiceAbs===null && minHotAbs===null && maxHotAbs===null){
+    tlEmpty.style.display = 'block';
+    timeline.style.display = 'none';
+    legend.style.display = 'none';
+    document.getElementById('tlTicks').innerHTML = '';
+    return;
+  }
+  tlEmpty.style.display = 'none';
+  timeline.style.display = 'block';
+  legend.style.display = 'flex';
+
+  // TSAT is normally hidden from the timeline (EOBT/CTOT are the primary markers),
+  // but if TSAT is the only time entered, show it so the timeline isn't empty.
+  const showTsat = (eobtAbs===null && tsatAbs!==null);
+  document.getElementById('tsatLegendItem').style.display = showTsat ? 'inline-flex' : 'none';
+
+  // Collect all relevant points to size the range
+  const points = [nowAbs];
+  if(eobtAbs!==null) points.push(eobtAbs-5, eobtAbs+10);
+  if(ctotAbs!==null) points.push(ctotAbs-5, ctotAbs+10);
+  if(showTsat) points.push(tsatAbs-5, tsatAbs+5);
+  if(deiceAbs!==null) points.push(deiceAbs, deiceAbs+15);
+  const dxbOn = document.getElementById('dxbToggle').checked && eobtAbs!==null;
+  document.getElementById('dxbSub').innerHTML = (document.getElementById('dxbToggle').checked && eobtAbs===null)
+    ? '<span style="color:#FFB74D;">Enter EOBT to show Crew Brief and ZFW on the timeline</span>'
+    : 'Adds Crew Briefing (EOBT &minus;1:23) and ZFW (EOBT &minus;0:40) to the timeline';
+  if(dxbOn) points.push(eobtAbs-83-Math.max(8,(Math.max(...points)-eobtAbs+83)*0.12), eobtAbs-40);
+  if(minHotAbs!==null) points.push(minHotAbs);
+  if(maxHotAbs!==null) points.push(maxHotAbs);
+
+  let min = Math.min(...points) - 8;
+  let max = Math.max(...points) + 8;
+  if(max - min < 40){ // enforce a minimum visible span for readability
+    const mid = (max+min)/2;
+    min = mid - 20; max = mid + 20;
+  }
+  const span = max - min;
+
+  function xPct(abs){
+    return ((abs - min) / span) * 100;
+  }
+
+  // EOBT band + center
+  const eobtBand = document.getElementById('eobtBand');
+  const eobtCenter = document.getElementById('eobtCenter');
+  const eobtLabel = document.getElementById('eobtLabel');
+  if(eobtAbs!==null){
+    const x0 = xPct(eobtAbs-5), x1 = xPct(eobtAbs+10), xc = xPct(eobtAbs);
+    eobtBand.style.left = x0 + '%';
+    eobtBand.style.width = (x1-x0) + '%';
+    eobtBand.style.display = 'block';
+    eobtCenter.style.left = xc + '%';
+    eobtCenter.style.display = 'block';
+    eobtLabel.style.left = xc + '%';
+    eobtLabel.style.display = 'block';
+    document.getElementById('eobtLabelTime').textContent = fmtL(eobtAbs);
+    document.getElementById('eobtLabelRange').textContent = fmtL(eobtAbs-5) + '\u2013' + fmtL(eobtAbs+10);
+  } else {
+    eobtBand.style.display = 'none';
+    eobtCenter.style.display = 'none';
+    eobtLabel.style.display = 'none';
+  }
+
+  // CTOT band + center
+  const ctotBand = document.getElementById('ctotBand');
+  const ctotCenter = document.getElementById('ctotCenter');
+  const ctotLabel = document.getElementById('ctotLabel');
+  if(ctotAbs!==null){
+    const x0 = xPct(ctotAbs-5), x1 = xPct(ctotAbs+10), xc = xPct(ctotAbs);
+    ctotBand.style.left = x0 + '%';
+    ctotBand.style.width = (x1-x0) + '%';
+    ctotBand.style.display = 'block';
+    ctotCenter.style.left = xc + '%';
+    ctotCenter.style.display = 'block';
+    ctotLabel.style.left = xc + '%';
+    ctotLabel.style.display = 'block';
+    document.getElementById('ctotLabelTime').textContent = fmtL(ctotAbs);
+    document.getElementById('ctotLabelRange').textContent = fmtL(ctotAbs-5) + '\u2013' + fmtL(ctotAbs+10);
+  } else {
+    ctotBand.style.display = 'none';
+    ctotCenter.style.display = 'none';
+    ctotLabel.style.display = 'none';
+  }
+
+  // TSAT (only shown when it's the sole time entered)
+  const tsatBand = document.getElementById('tsatBand');
+  const tsatCenter = document.getElementById('tsatCenter');
+  const tsatLabel = document.getElementById('tsatLabel');
+  if(showTsat){
+    const x0 = xPct(tsatAbs-5), x1 = xPct(tsatAbs+5), xc = xPct(tsatAbs);
+    tsatBand.style.left = x0 + '%';
+    tsatBand.style.width = (x1-x0) + '%';
+    tsatBand.style.display = 'block';
+    tsatCenter.style.left = xc + '%';
+    tsatCenter.style.display = 'block';
+    tsatLabel.style.left = xc + '%';
+    tsatLabel.style.display = 'block';
+    document.getElementById('tsatLabelTime').textContent = fmtL(tsatAbs);
+    document.getElementById('tsatLabelRange').textContent = fmtL(tsatAbs-5) + '\u2013' + fmtL(tsatAbs+5);
+  } else {
+    tsatBand.style.display = 'none';
+    tsatCenter.style.display = 'none';
+    tsatLabel.style.display = 'none';
+  }
+
+  // De-Ice (fixed 15 min duration from entered start time)
+  const deiceBand = document.getElementById('deiceBand');
+  const deiceLabel = document.getElementById('deiceLabel');
+  document.getElementById('deiceLegendItem').style.display = deiceAbs!==null ? 'inline-flex' : 'none';
+  if(deiceAbs!==null){
+    const x0 = xPct(deiceAbs), x1 = xPct(deiceAbs+15), xc = xPct(deiceAbs+7.5);
+    deiceBand.style.left = x0 + '%';
+    deiceBand.style.width = (x1-x0) + '%';
+    deiceBand.style.display = 'block';
+    deiceLabel.style.left = xc + '%';
+    deiceLabel.style.display = 'block';
+    document.getElementById('deiceLabelRange').textContent = fmtL(deiceAbs) + '\u2013' + fmtL(deiceAbs+15);
+  } else {
+    deiceBand.style.display = 'none';
+    deiceLabel.style.display = 'none';
+  }
+
+  // Min HOT Expire (point-in-time triangle)
+  const minHotTriangle = document.getElementById('minHotTriangle');
+  const minHotLabel = document.getElementById('minHotLabel');
+  document.getElementById('minHotLegendItem').style.display = minHotAbs!==null ? 'inline-flex' : 'none';
+  if(minHotAbs!==null){
+    const x = xPct(minHotAbs);
+    minHotTriangle.style.left = x + '%';
+    minHotTriangle.style.display = 'block';
+    minHotLabel.style.left = x + '%';
+    minHotLabel.style.display = 'block';
+    document.getElementById('minHotLabelTime').textContent = fmtL(minHotAbs);
+  } else {
+    minHotTriangle.style.display = 'none';
+    minHotLabel.style.display = 'none';
+  }
+
+  // Max HOT Expire (point-in-time triangle)
+  const maxHotTriangle = document.getElementById('maxHotTriangle');
+  const maxHotLabel = document.getElementById('maxHotLabel');
+  document.getElementById('maxHotLegendItem').style.display = maxHotAbs!==null ? 'inline-flex' : 'none';
+  if(maxHotAbs!==null){
+    const x = xPct(maxHotAbs);
+    maxHotTriangle.style.left = x + '%';
+    maxHotTriangle.style.display = 'block';
+    maxHotLabel.style.left = x + '%';
+    maxHotLabel.style.display = 'block';
+    document.getElementById('maxHotLabelTime').textContent = fmtL(maxHotAbs);
+  } else {
+    maxHotTriangle.style.display = 'none';
+    maxHotLabel.style.display = 'none';
+  }
+
+  // Dubai: Crew Briefing (EOBT-1:23) and ZFW (EOBT-0:40)
+  document.getElementById('timeline').style.height = dxbOn ? '276px' : '240px';
+  document.getElementById('dxbLegendItem').style.display = dxbOn ? 'inline-flex' : 'none';
+  ['dxbBrfDot','dxbZfwDot','dxbBrfLabel','dxbZfwLabel'].forEach(id=>{
+    document.getElementById(id).style.display = dxbOn ? 'block' : 'none';
+  });
+  if(dxbOn){
+    const tb = eobtAbs-83, tz = eobtAbs-40;
+    document.getElementById('dxbBrfDot').style.left = xPct(tb)+'%';
+    document.getElementById('dxbZfwDot').style.left = xPct(tz)+'%';
+    document.getElementById('dxbBrfLabel').style.left = xPct(tb)+'%';
+    document.getElementById('dxbZfwLabel').style.left = xPct(tz)+'%';
+    document.getElementById('dxbBrfTime').textContent = fmtL(tb);
+    document.getElementById('dxbZfwTime').textContent = fmtL(tz);
+  }
+
+  // NOW line (moving)
+  const nowLine = document.getElementById('nowLine');
+  const nowLabel = document.getElementById('nowLabel');
+  const xNow = xPct(nowAbs);
+  nowLine.style.height = dxbOn ? '250px' : '210px';
+  if(xNow >= -2 && xNow <= 102){
+    nowLine.style.left = xNow + '%';
+    nowLine.style.display = 'block';
+    nowLabel.style.left = Math.max(4, Math.min(96, xNow)) + '%';
+    nowLabel.style.display = 'block';
+  } else {
+    nowLine.style.display = 'none';
+    nowLabel.style.display = 'none';
+  }
+
+  // Axis ticks: interval scales with the total span so labels stay legible
+  const ticksEl = document.getElementById('tlTicks');
+  let tickInterval;
+  if(span <= 60) tickInterval = 10;
+  else if(span <= 120) tickInterval = 15;
+  else if(span <= 240) tickInterval = 30;
+  else if(span <= 480) tickInterval = 60;
+  else tickInterval = 120;
+  const startTick = Math.ceil(min/tickInterval)*tickInterval;
+  let tickHtml = '';
+  for(let t=startTick; t<=max; t+=tickInterval){
+    const x = xPct(t);
+    if(x < -2 || x > 102) continue;
+    tickHtml += `<div class="tl-tick" style="left:${x}%;">${fmtL(t)}</div>`;
+  }
+  ticksEl.innerHTML = tickHtml;
+}
+
+// ---------- Clock ----------
+function updateClock(){
+  const d = new Date();
+  const h = String(d.getUTCHours()).padStart(2,'0');
+  const m = String(d.getUTCMinutes()).padStart(2,'0');
+  const s = String(d.getUTCSeconds()).padStart(2,'0');
+  document.getElementById('liveClock').innerHTML = `${h}:${m}<span class="secs">:${s}</span>`;
+
+  const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  document.getElementById('clockDate').textContent =
+    `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()} ` + 'UTC';
+
+  recompute();
+}
+
+// ---------- Wire up ----------
+document.getElementById('eobtInput').addEventListener('change', recompute);
+(function(){
+  const t = document.getElementById('dxbToggle');
+  try{ t.checked = localStorage.getItem('ft_dxb')==='1'; }catch(e){}
+  t.addEventListener('change', ()=>{
+    try{ localStorage.setItem('ft_dxb', t.checked?'1':'0'); }catch(e){}
+    updateClock();
+  });
+})();
+document.getElementById('tsatInput').addEventListener('change', recompute);
+document.getElementById('ctotInput').addEventListener('change', recompute);
+document.getElementById('deiceInput').addEventListener('change', recompute);
+document.getElementById('minHotInput').addEventListener('change', recompute);
+document.getElementById('maxHotInput').addEventListener('change', recompute);
+document.getElementById('clearBtn').addEventListener('click', () => {
+  document.getElementById('eobtInput').value = '';
+  document.getElementById('tsatInput').value = '';
+  document.getElementById('ctotInput').value = '';
+  document.getElementById('deiceInput').value = '';
+  document.getElementById('minHotInput').value = '';
+  document.getElementById('maxHotInput').value = '';
+  recompute();
+});
+
+updateClock();
+setInterval(updateClock, 1000);
+
+// Offline support when installed from GitHub Pages
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+</script>
+</body>
+</html>
